@@ -46,7 +46,8 @@ if LEAD_ROUTE:
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'scenarios'))
     from lane_score import route_path
     ROUTE, STEP = route_path(), 0.1
-    ROUTE_LEAD_END = len(ROUTE) - 40
+    # the lead never drives into the signalled intersection that starts about 291 m along the route (HIL_LEAD_END_M)
+    ROUTE_LEAD_END = min(int(float(os.environ.get('HIL_LEAD_END_M', '282')) / STEP), len(ROUTE) - 40)
 route_from = None
 while sup.step(dt) != -1:
     if LEAD_ROUTE:

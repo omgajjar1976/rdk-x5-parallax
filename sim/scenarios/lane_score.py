@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """How well a drive kept its lane (scoring only, from ground truth):  scenarios/lane_score.py data/drive/<run> [...]
 Offset = distance of a point of the car from the true centre of its route's lane, left positive. The route is the city
-test route: the straight (lane 1_1), the junction, the first bend (lane -2_1)."""
+test route: one lap of the inner lane, straight on at every junction."""
 import json
 import os
 import sys
@@ -15,10 +15,17 @@ from lane_truth import NET, lanes, route  # noqa: E402
 HALF_LANE, HALF_CAR, FRONT_M = 2.69, 1.07, 3.85
 
 
+# the city test route: one lap, straight on at every junction (inner lane), back to the start of the first straight
+LOOP = ['1', '-2', '3', '-4', '-5', '-6', '-7', '-0', '1']
+
+
 def route_path():
-    via = next(c.get('via') for c in ET.parse(NET).getroot().iter('connection')
-               if (c.get('from'), c.get('to'), c.get('fromLane'), c.get('toLane')) == ('1', '-2', '1', '1'))
-    return route(['1_1', via, '-2_1'], lanes(0.1))
+    via = {(c.get('from'), c.get('to')): c.get('via') for c in ET.parse(NET).getroot().iter('connection')
+           if c.get('fromLane') == '1' and c.get('toLane') == '1'}
+    ids = []
+    for a, b in zip(LOOP, LOOP[1:]):
+        ids += [f'{a}_1', via[a, b]]
+    return route(ids, lanes(0.1))
 
 
 def offset(path, p):

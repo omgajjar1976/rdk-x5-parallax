@@ -2,7 +2,7 @@
 # Closed loop: laptop sim <-> board (hil_input, stereo_yolo, planner, safety) over USB, then score from the truth log.
 # Run from anywhere; works inside sim/. Board: BOARD_HOST (ssh name, default rdk), BOARD_IP (default: the RDK USB address),
 # the repository deployed with ./deploy.sh to ~/${BOARD_DIR:-parallax}. LINK=eth: wired Ethernet. Laptop stand-in: STANDIN_PYTHON = a Python with ultralytics.
-# STEER=true: follow the lane (HIL_END_X=<x> ends the run after the first bend).
+# STEER=true: follow the lane (HIL_END_X=<x> ends after the first bend; HIL_END_AFTER_M=545 after one lap).
 # MODEL=<path on the board> runs another detection model.
 # TARGET=laptop runs the same four nodes on this laptop instead (perception stand-in, board timing emulated): no board needed.
 # Usage: scenarios/drive_test.sh [wall_seconds] [city|sf]     the window opens maximised in the saved layout; WINDOW=min minimises it instead
@@ -65,7 +65,7 @@ try:
 except (KeyboardInterrupt, rclpy.executors.ExternalShutdownException):
     pass
 PY
-if [ "${SCENARIO:-}" = empty ]; then CROSS=-1000; HIL_CUTIN=away; [ -n "${HIL_END_X:-}" ] || export HIL_END_Y=-55; fi    # -1000: pedestrians stand at their start
+if [ "${SCENARIO:-}" = empty ]; then CROSS=-1000; HIL_CUTIN=away; [ -n "${HIL_END_X:-}${HIL_END_AFTER_M:-}" ] || export HIL_END_Y=-55; fi    # -1000: pedestrians stand at their start
 if [ "${SCENARIO:-}" = lead ]; then CROSS=-1000; HIL_CUTIN=lead; export HIL_LEAD_KMH=${LEAD_KMH:-10}; fi
 timeout $((SECS + 10)) env ESTOP="${ESTOP:-}" python3 "$OUT/state_rec.py" "$OUT/planner.jsonl" "$SECS" &
 REC=$!

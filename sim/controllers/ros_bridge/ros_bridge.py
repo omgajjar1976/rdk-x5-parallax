@@ -101,11 +101,14 @@ ACTOR_DEFS = ['HIL_PED_A', 'HIL_PED_B', 'WEBOTS_VEHICLE1'] + [f'SUMO_VEHICLE{i}'
 gt_log = open(os.environ['HIL_GT_LOG'], 'w') if os.environ.get('HIL_GT_LOG') else None
 END_STOPPED_S = float(os.environ.get('HIL_END_STOPPED_S', '0'))
 END_Y = float(os.environ['HIL_END_Y']) if os.environ.get('HIL_END_Y') else None
+END_AFTER_M = float(os.environ['HIL_END_AFTER_M']) if os.environ.get('HIL_END_AFTER_M') else None   # once driven this far
+driven_m, last_at = 0.0, None
 END_X = float(os.environ['HIL_END_X']) if os.environ.get('HIL_END_X') else None     # past this x (end of the first bend)
 # fault test: HIL_BLANK_CAM=<from>,<to> (sim s): send no camera images in that window (clock and speedometer go on)
 BLANK = [float(v) for v in os.environ.get('HIL_BLANK_CAM', '').split(',') if v]
 drove, still_since = False, None
 next_cam, next_io, braking = 0.0, 0.0, None
+SAVE_DIR, saved = os.environ.get('HIL_SAVE_FRAMES'), 0     # <folder>: keep every 4th left image as <sim ms>.jpg (debugging)
 # HIL_MOVIE=<absolute .mp4 path>: record the 3D view with Webots' own recorder (nothing else of the desktop is captured).
 # It plays in SIMULATOR time, so it looks faster than the run did on the wall clock.
 MOVIE = os.environ.get('HIL_MOVIE')
@@ -142,6 +145,14 @@ while True:
         node.get_logger().info('test end: ego passed y %.0f at sim %.1f s' % (END_Y, t))
         quit_sim()
         break
+    if END_AFTER_M is not None:
+        at = ego.getPosition()[:2]
+        driven_m += math.dist(at, last_at) if last_at else 0.0
+        last_at = list(at)
+        if driven_m >= END_AFTER_M:
+            node.get_logger().info('test end: ego drove %.0f m at sim %.1f s' % (driven_m, t))
+            quit_sim()
+            break
     if END_X is not None and ego.getPosition()[0] > END_X:
         node.get_logger().info('test end: ego passed x %.0f at sim %.1f s' % (END_X, t))
         quit_sim()
@@ -176,6 +187,11 @@ while True:
                 continue
             _b = time.perf_counter()
             bgr = np.frombuffer(raw, np.uint8).reshape(H, W, 4)[:, :, :3]
+            if SAVE_DIR and side == 'left':
+                saved += 1
+                if saved % 4 == 0:
+                    import cv2
+                    cv2.imwrite(os.path.join(SAVE_DIR, f'{int(t * 1000):07d}.jpg'), bgr)
             if NV12:
                 eyes[side] = bgr
                 pub_info[side].publish(camera_info(side, stamp))
