@@ -80,9 +80,9 @@ DEF HIL_PED_B Pedestrian {
 }
 '''
 src = re.sub(r'\nOilBarrel \{.*?\n\}', '', src, flags=re.S)   # barrels sat in the driving lanes
-# chase view that rides with the car (city only): 15 m behind, 8 m up, looking a little ahead of it
+# chase view that rides with the car (city only): about 46 m behind and 14 m up, so the road and bend ahead are in view
 if 'translation -107.74 -6 0.4' in src:
-    src = re.sub(r'Viewpoint \{.*?\n\}', 'Viewpoint {\n  orientation 0.166242 0.166242 -0.971971 1.599222\n  position -107.74 9.00 8.40\n  near 1\n  follow "vehicle"\n  followType "Mounted Shot"\n  followSmoothness 0\n}', src, count=1, flags=re.S)
+    src = re.sub(r'Viewpoint \{.*?\n\}', 'Viewpoint {\n  orientation 0.118864 0.118864 -0.985770 1.585128\n  position -107.74 40.00 13.70\n  near 1\n  follow "vehicle"\n  followType "Mounted Shot"\n  followSmoothness 0\n}', src, count=1, flags=re.S)
 OUT.mkdir(exist_ok=True)
 (OUT / 'rdk_city.wbt').write_text(src)
 shutil.copytree(W / 'city_net', OUT / 'rdk_city_net', dirs_exist_ok=True)

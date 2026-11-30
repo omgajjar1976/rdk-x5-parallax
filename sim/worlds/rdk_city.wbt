@@ -136,8 +136,8 @@ WorldInfo {
   ]
 }
 Viewpoint {
-  orientation 0.166242 0.166242 -0.971971 1.599222
-  position -107.74 9.00 8.40
+  orientation 0.118864 0.118864 -0.985770 1.585128
+  position -107.74 40.00 13.70
   near 1
   follow "vehicle"
   followType "Mounted Shot"
