@@ -1,0 +1,6 @@
+<routes>
+  <route id="r_south" edges="-0 1 -2"/>
+  <route id="r_north" edges="2 -1 0"/>
+  <flow id="south" route="r_south" begin="0" end="3600" period="6" departLane="best" departSpeed="max"/>
+  <flow id="north" route="r_north" begin="0" end="3600" period="5" departLane="best" departSpeed="max"/>
+</routes>

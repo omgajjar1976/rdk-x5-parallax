@@ -1,0 +1,3 @@
+<routes>
+  <flow id="folsom" from="617990571" to="255168047_2" begin="0" end="3600" period="5" departPos="0" departLane="random" departSpeed="max"/>
+</routes>

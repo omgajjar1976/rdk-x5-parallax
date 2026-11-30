@@ -3,9 +3,11 @@ __pycache__/
 .vscode/
 # generated or local-only
 sim/data/
-sim/worlds/
+# Webots window state written next to the worlds
+sim/worlds/.*
 sim/standin/models/
 sim/standin/pydev_demo
 sim/standin/ros_ws/build/
 sim/standin/ros_ws/install/
 sim/standin/ros_ws/log/
+*.pt
