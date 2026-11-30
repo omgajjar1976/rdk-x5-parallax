@@ -85,6 +85,13 @@ def steering(fit, fit_age_s, speed_mps):
     return pure_pursuit(fit, speed_mps)
 
 
+def lane_for(lane, image_stamp):
+    """The fit to judge an image's detections with: lane = (fit, stamp) of the last lane seen, or None.
+
+    It may be NEWER than the detections: the lane of the next frame is published before their model has run."""
+    return lane[0] if lane is not None and abs(image_stamp - lane[1]) <= LANE_HOLD_S else None
+
+
 def pure_pursuit(fit, speed_mps, wheelbase=WHEELBASE_M):
     """Steering angle (rad, left positive, as in AckermannDrive) towards the lane centre a short way ahead."""
     reach = min(max(1.5 * speed_mps, 7.0), 12.0)

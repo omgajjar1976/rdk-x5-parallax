@@ -71,4 +71,7 @@ assert 0.0 < pure_pursuit((9, 0, 0, HALF_M), 2.0) <= 0.5          # a far-off ce
 from lane_geom import steering  # noqa: E402
 good = (0.5, 0.0, 0.0, HALF_M)
 assert steering(good, 0.2, 5.0) == pure_pursuit(good, 5.0) and steering(good, 1.5, 5.0) is None and steering(None, 0.0, 5.0) is None
+from lane_geom import lane_for  # noqa: E402
+assert lane_for((good, 10.07), 10.0) == good                       # next frame's lane arrived first: still our lane
+assert lane_for((good, 9.5), 10.0) == good and lane_for((good, 8.5), 10.0) is None and lane_for(None, 10.0) is None
 print('lane checks passed')
