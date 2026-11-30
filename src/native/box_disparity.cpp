@@ -1,12 +1,16 @@
 // Per-box stereo distance in plain C++: the same patch grid, thresholds, matching score (zero-mean normalised
 // cross-correlation, OpenCV's TM_CCOEFF_NORMED) and sub-pixel fit as stereo_geom.box_disparity, with no library.
-// All sums are integers, so the score is exact; the compiler turns the 16-wide inner loop into NEON dot products.
+// All sums are integers, so the score is exact. On Arm cores with dot-product instructions (the RDK X5's
+// Cortex-A55) the inner loop uses them directly: GCC 11 did not generate them from the plain loop.
 // Build: tools/build_native.sh
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
 #include <vector>
+#ifdef __ARM_FEATURE_DOTPROD
+#include <arm_neon.h>
+#endif
 
 namespace {
 constexpr int MAX_HALF = 7;                 // 15 x 15 patches (the 16th column of the buffers stays zero)
@@ -94,12 +98,19 @@ extern "C" int parallax_box_disparity(const uint8_t* L, const uint8_t* R, int h,
                     si += col[first + k + side - 1] - col[first + k - 1];
                     sii += col2[first + k + side - 1] - col2[first + k - 1];
                 }
-                uint32_t cross = 0;
                 const uint8_t* r0 = rows.data() + first + k;
+#ifdef __ARM_FEATURE_DOTPROD
+                uint32x4_t acc = vdupq_n_u32(0);                          // 16 multiply-adds per instruction
+                for (int y = 0; y < side; ++y)
+                    acc = vdotq_u32(acc, vld1q_u8(r0 + static_cast<size_t>(pitch) * y), vld1q_u8(t[y]));
+                const uint32_t cross = vaddvq_u32(acc);                   // column 15 of t is 0
+#else
+                uint32_t cross = 0;
                 for (int y = 0; y < side; ++y) {
                     const uint8_t* r = r0 + static_cast<size_t>(pitch) * y;
                     for (int x = 0; x < WIDE; ++x) cross += static_cast<uint32_t>(r[x] * t[y][x]);   // column 15 of t is 0
                 }
+#endif
                 const int64_t var_i = n * sii - si * si;
                 const double num = static_cast<double>(n * static_cast<int64_t>(cross) - si * st);
                 score[k] = var_i > 0 ? static_cast<float>(num / std::sqrt(static_cast<double>(var_i) * static_cast<double>(var_t))) : 0.0f;
