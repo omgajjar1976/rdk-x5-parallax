@@ -6,5 +6,5 @@ cd "$(dirname "$0")"
 HOST=${1:-rdk}
 tmp=$(mktemp -d); git archive HEAD | tar -x -C "$tmp"
 git log --format='%h %s' > "$tmp/.revisions"
-rsync -a --delete "$tmp/" "$HOST:~/stage1/"
-rm -rf "$tmp"; echo "deployed $(git log -1 --format=%h) to $HOST:~/stage1"
+rsync -a --delete "$tmp/" "$HOST:~/parallax/"
+rm -rf "$tmp"; echo "deployed $(git log -1 --format=%h) to $HOST:~/parallax"

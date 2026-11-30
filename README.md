@@ -157,9 +157,9 @@ This also settles the GS130W baseline question raised on the D-Robotics forum (8
 
 | File | Purpose |
 |---|---|
-| `stereo_yolo.launch.py` | Camera (rotation 90, realtime stamps), JPEG encoder, web viewer, node |
-| `stereo_yolo_node.py` | ROS 2 node: BPU inference, decode, per-box distance, `ai_msgs` output, timings |
-| `stereo_geom.py` | Pure functions (no ROS, no BPU): NV12 letterbox, YOLOv8/11 decode, NMS, `box_disparity` |
+| `launch/stereo_yolo.launch.py` | Camera (rotation 90, realtime stamps), JPEG encoder, web viewer, node |
+| `src/stereo_yolo_node.py` | ROS 2 node: BPU inference, decode, per-box distance, `ai_msgs` output, timings |
+| `src/stereo_geom.py` | Pure functions (no ROS, no BPU): NV12 letterbox, YOLOv8/11 decode, NMS, `box_disparity` |
 | `tests/test_stereo_geom.py` | Synthetic checks: sub-pixel disparity 12–216 px (measured within 0.03 px), decode, dequant, NMS, letterbox |
 | `tools/make_figures.py` | Regenerates the charts and diagram in `docs/figures` (light and dark) |
 | `deploy.sh` | Laptop → board copy of the committed tree (no `.git` on the robot) |
@@ -171,9 +171,9 @@ This also settles the GS130W baseline question raised on the D-Robotics forum (8
 
 ```bash
 # on the RDK X5 (RDK OS 3.5.0, TROS Humble); no build step needed
-git clone https://github.com/omgajjar1976/rdk-x5-parallax ~/stage1
+git clone https://github.com/omgajjar1976/rdk-x5-parallax ~/parallax
 source /opt/tros/humble/setup.bash
-ros2 launch ~/stage1/stereo_yolo.launch.py
+ros2 launch ~/parallax/launch/stereo_yolo.launch.py
 ```
 
 Open **`http://<board-ip>:8000`** and click the web display. The node prints a summary every 30 frames:

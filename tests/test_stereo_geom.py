@@ -5,7 +5,7 @@ import sys
 import cv2
 import numpy as np
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
 from stereo_geom import box_disparity, decode_yolov8_level, letterbox_nv12, nms  # noqa: E402
 
 rng = np.random.default_rng(0)

@@ -1,4 +1,4 @@
-# Run on the RDK X5:  source /opt/tros/humble/setup.bash && ros2 launch ~/stage1/stereo_yolo.launch.py
+# Run on the RDK X5:  source /opt/tros/humble/setup.bash && ros2 launch ~/parallax/launch/stereo_yolo.launch.py
 # Then open http://<board-ip>:8000 : left camera on top, boxes labelled "<class> <distance>m".
 import os
 
@@ -34,5 +34,5 @@ def generate_launch_description():
                 websocket_image_topic='/image_combine_jpeg',
                 websocket_smart_topic='/stereo_yolo/detections',
                 websocket_only_show_image='False'),
-        ExecuteProcess(cmd=['python3', os.path.join(here, 'stereo_yolo_node.py')], output='screen'),
+        ExecuteProcess(cmd=['python3', os.path.join(here, '..', 'src', 'stereo_yolo_node.py')], output='screen'),
     ])
