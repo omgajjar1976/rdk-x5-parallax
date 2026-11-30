@@ -1,0 +1,103 @@
+"""Build worlds/rdk_city.wbt from Webots' city.wbt: GS130W-like stereo pair on the BMW X5,
+SUMO traffic, two walking pedestrians. Re-run after editing the constants below."""
+import math, os, pathlib, re, shutil
+W = pathlib.Path('/usr/local/webots/projects/vehicles/worlds')
+OUT = pathlib.Path(__file__).resolve().parent / 'worlds'
+# GS130W datasheet: 80 mm baseline, 96.8 deg horizontal FOV; 640x352 = reported StereoNet input size
+BASELINE, HFOV_DEG, WIDTH, HEIGHT = 0.08, 96.8, 640, 352
+EGO_CONTROLLER = os.environ.get('EGO_CONTROLLER', 'ros_bridge')   # or stereo_recorder for offline capture
+
+src = (W / 'city.wbt').read_text()
+protos = ('EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/default/protos/SumoInterface.proto"\n'
+          'EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/humans/pedestrian/protos/Pedestrian.proto"\n')
+# SUMO spawns traffic from these models; Webots requires them declared IMPORTABLE in the world
+protos += ''.join(l + '\n' for l in (W / 'city_traffic.wbt').read_text().splitlines() if l.startswith('IMPORTABLE EXTERNPROTO'))
+# the scripted test car is placed in the file, so its PROTO must be a regular declaration
+protos += 'EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/vehicles/protos/tesla/TeslaModel3Simple.proto"\n'
+head_end = src.index('\n\n') + 2               # after the "#VRML_SIM" header line
+src = src[:head_end] + protos + src[head_end:]
+
+ego = src.index('BmwX5 {')
+assert src.count('controller "autonomous_vehicle"') == 1
+src = src.replace('controller "autonomous_vehicle"', f'controller "{EGO_CONTROLLER}"\n  supervisor TRUE')
+a = src.index('sensorsSlotTop [', ego)
+b = src.index('sensorsSlotCenter [', ego)
+# ground-truth depth: same pose/FOV/size as left_camera, so pixel (u,v) matches the left image (scoring only)
+DEPTH_MAX_M = 80.0
+depth_gt = lambda: f'''    RangeFinder {{
+      translation 0.72 {BASELINE / 2:.3f} -0.05
+      name "depth_gt"
+      fieldOfView {math.radians(HFOV_DEG):.4f}
+      width {WIDTH}
+      height {HEIGHT}
+      near 0.05
+      minRange 0.1
+      maxRange {DEPTH_MAX_M}
+    }}
+'''
+cam = lambda name, y: f'''    Camera {{
+      translation 0.72 {y:.3f} -0.05
+      name "{name}"
+      fieldOfView {math.radians(HFOV_DEG):.4f}
+      width {WIDTH}
+      height {HEIGHT}
+      recognition {'Recognition { maxRange 80 frameThickness 0 segmentation TRUE }' if name == 'left_camera' else 'NULL'}
+    }}
+'''
+src = src.replace('translation -45 45.88 0.4\n  rotation 0 0 1 3.14159', 'translation -107.74 -6 0.4\n  rotation 0 0 1 -1.5708', 1)
+a = src.index('sensorsSlotTop [', ego); b = src.index('sensorsSlotCenter [', ego)
+src = src[:a] + 'sensorsSlotTop [\n' + cam('left_camera', BASELINE / 2) + cam('right_camera', -BASELINE / 2) + depth_gt() + '  ]\n  ' + src[b:]
+
+src = src.replace('\nBmwX5 {', '\nDEF WEBOTS_VEHICLE0 BmwX5 {', 1)   # SUMO traffic reacts to it
+src += '''DEF WEBOTS_VEHICLE1 TeslaModel3Simple {
+  translation -113.21 2 0.4
+  rotation 0 0 1 -1.5708
+  name "lane_changer"
+}
+Robot {
+  name "scenario"
+  controller "lane_change_actor"
+  supervisor TRUE
+}
+SumoInterface {
+  gui FALSE
+}
+PedestrianCrossing {
+  translation -105 -35 -0.06
+  rotation 0 0 1 3.14159
+  name "hil crossing"
+}
+DEF HIL_PED_A Pedestrian {
+  translation -95 -34 1.27
+  name "pedestrian_a"
+  controllerArgs ["--trajectory=-95 -34, -116 -34", "--speed=1.2"]
+}
+DEF HIL_PED_B Pedestrian {
+  translation -116 -36 1.27
+  name "pedestrian_b"
+  controllerArgs ["--trajectory=-116 -36, -95 -36", "--speed=1.0"]
+  shirtColor 0.8 0.2 0.2
+}
+'''
+src = re.sub(r'\nOilBarrel \{.*?\n\}', '', src, flags=re.S)   # barrels sat in the driving lanes
+# chase view that rides with the car (city only): 15 m behind, 8 m up, looking a little ahead of it
+if 'translation -107.74 -6 0.4' in src:
+    src = re.sub(r'Viewpoint \{.*?\n\}', 'Viewpoint {\n  orientation 0.166242 0.166242 -0.971971 1.599222\n  position -107.74 9.00 8.40\n  near 1\n  follow "vehicle"\n  followType "Mounted Shot"\n  followSmoothness 0\n}', src, count=1, flags=re.S)
+OUT.mkdir(exist_ok=True)
+(OUT / 'rdk_city.wbt').write_text(src)
+shutil.copytree(W / 'city_net', OUT / 'rdk_city_net', dirs_exist_ok=True)
+# live traffic through the ego's straight (road(1) = SUMO edge 1), on top of the citywide routes
+(OUT / 'rdk_city_net' / 'hil_flows.rou.xml').write_text('''<routes>
+  <route id="r_south" edges="-0 1 -2"/>
+  <route id="r_north" edges="2 -1 0"/>
+  <flow id="south" route="r_south" begin="0" end="3600" period="6" departLane="best" departSpeed="max"/>
+  <flow id="north" route="r_north" begin="0" end="3600" period="5" departLane="best" departSpeed="max"/>
+</routes>
+''')
+cfg = OUT / 'rdk_city_net' / 'sumo.sumocfg'
+cfg.write_text(cfg.read_text().replace('value="sumo.rou.xml"', 'value="sumo.rou.xml,hil_flows.rou.xml"'))
+fx = (WIDTH / 2) / math.tan(math.radians(HFOV_DEG) / 2)
+(OUT.parent / 'data').mkdir(exist_ok=True)
+(OUT.parent / 'data' / 'sim_stereo_calib.yaml').write_text(
+    f'width: {WIDTH}\nheight: {HEIGHT}\nfx: {fx:.3f}\nfy: {fx:.3f}\ncx: {WIDTH/2}\ncy: {HEIGHT/2}\nbaseline_m: {BASELINE}\n')
+print('wrote', OUT / 'rdk_city.wbt', 'fx=%.1f' % fx)
