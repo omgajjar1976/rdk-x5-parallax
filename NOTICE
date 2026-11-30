@@ -1,0 +1,6 @@
+Parallax (this repository) is licensed under the Apache License 2.0, see LICENSE.
+
+Third-party content and tools:
+- sim/standin/ros_ws/src/ai_msgs: message definitions by D-Robotics, Apache License 2.0 (headers kept).
+- Needed at run time, not included: D-Robotics pydev_demo helpers and compiled BPU models; Ultralytics (AGPL-3.0) and its
+  model weights for the laptop stand-in; Webots (Apache-2.0), whose example city world sim/make_world.py reads; Eclipse SUMO.

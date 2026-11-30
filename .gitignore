@@ -1,3 +1,11 @@
 __pycache__/
 *.pyc
 .vscode/
+# generated or local-only
+sim/data/
+sim/worlds/
+sim/standin/models/
+sim/standin/pydev_demo
+sim/standin/ros_ws/build/
+sim/standin/ros_ws/install/
+sim/standin/ros_ws/log/
