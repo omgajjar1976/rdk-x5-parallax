@@ -5,7 +5,8 @@ image older than 0.5 s, or no speedometer -> brake; leaving it takes 3 healthy r
 - a person or cyclist (in it, or about to be) inside the stopping distance FROM CRUISE SPEED -> brake and WAIT: the car
   never creeps towards them, and waits CLEAR_HOLD_S after they have gone.
 - anything else inside the stopping distance at the speed the car has NOW -> brake; once slower it follows again.
-- something ahead that gentle braking can handle -> SLOW: the command falls at most 2.0 m/s^2 and stands about 3.5 m short.
+- a vehicle seen to be MOVING is followed FOLLOW_GAP_S behind (the emergency brake above still treats it as standing);
+- something else ahead that gentle braking can handle -> SLOW: the command falls at most 2.0 m/s^2 and stands about 3.5 m short.
   The command rises 2.5 m/s^2 on an open road, down to 1.0 the nearer the closest thing in the lane is. Standing, it drives on after the gap has grown 0.8 m, or is 5 m or more, for 1.0 s.
 Else cruise. So where the car ends behind a standing vehicle does not depend on where one brake happened to fall.
 An object in the lane with no distance is never ignored: predict, else estimate from box height, else brake.
@@ -81,6 +82,15 @@ SIZE_HEIGHTS, SIZE_JUMP = 5, 1.10
 # ...and one vehicle keeps its SHAPE: taller without wider (something behind merged into the box) does not mean nearer.
 # Only limits this size cap, never a stereo reading. 1.10 and 1.15 read a few logged ticks too far, 1.20 none.
 SHAPE_JUMP = 1.20
+# FOLLOWING a vehicle that is seen to be moving: keep FOLLOW_GAP_S behind it instead of planning to stand behind it.
+# The emergency brake does not change: it still treats every vehicle as if it stood.
+FOLLOW_GAP_S = 2.0
+# Is it moving? Position = our travel + its distance from the box HEIGHT (steadier than stereo far out); speed = the
+# MOVE_PCTL-th percentile of the slopes over MOVE_WINDOW_S: low, so only a clear motion counts. On 19 logged drives up
+# to a parked car this read above MOVE_ON_MPS in 0.7 % of results, never for longer than 0.2 s (stereo slopes: 37 %).
+MOVE_WINDOW_S, MOVE_MIN_SPAN_S, MOVE_MIN_SIGHTINGS, MOVE_PCTL = 2.0, 1.5, 8, 15
+MOVE_ON_MPS, MOVE_OFF_MPS, MOVE_CONFIRM_S = 1.5, 1.0, 0.5
+MOVE_MIN_BOX_PX = 22          # lower boxes (cars beyond ~19 m): one pixel is too big a step; parked cars "moved" there
 # sideways motion of vulnerable road users (straight road only: no correction for the car turning)
 TRACKED = ('person', 'bicycle')
 # someone beside the lane who has NOT crossed it may step in at any moment, moving or not: SLOW towards them and pass at
@@ -110,6 +120,7 @@ class Planner:
         self.stamp = None          # of the newest perception
         self.arrived = -math.inf   # when that result reached the planner
         self.seen = []             # [(cls, box, z)] in the lane, z resolved
+        self.moving = []           # beside self.seen: True = a vehicle seen to be moving
         self.beside = []           # distances of people beside the lane who have not crossed (see CAUTION_)
         self.memory = []           # [(cls, box, z, stamp)] measured distances, for prediction
         self.speed = cruise_mps    # last command
@@ -255,6 +266,31 @@ class Planner:
         median = (slopes[len(slopes) // 2] + slopes[(len(slopes) - 1) // 2]) / 2
         return min(max(median, 0.0), max(own, 0.0))
 
+    def _moving(self, track, box, z, stamp):
+        """True once this vehicle has been seen to move for MOVE_CONFIRM_S; False again as soon as it may be standing."""
+        x, y, w, h = box
+        whole = h >= MOVE_MIN_BOX_PX and x > 2 and x + w < 2 * self.cx - 2 and y + h < self.img_h - 2   # else the height says too little
+        if whole:
+            track['world'] = [s for s in track.get('world', []) if stamp - s[0] <= MOVE_WINDOW_S] + [(stamp, self._gone(stamp) if self.odo else 0.0, z, max(h, 1))]
+        hist = track.get('world', [])
+        speed = None
+        if whole and len(hist) >= MOVE_MIN_SIGHTINGS and stamp - hist[0][0] >= MOVE_MIN_SPAN_S:
+            sizes = sorted(s[2] * s[3] for s in hist)
+            k = sizes[len(sizes) // 2]                                      # distance x box height of this object
+            at = [(t, gone + k / h_) for t, gone, _, h_ in hist]
+            slopes = sorted((b - a) / (t1 - t0) for i, (t0, a) in enumerate(at) for t1, b in at[i + 1:] if t1 - t0 >= 0.5)
+            if len(slopes) >= MOVE_MIN_SIGHTINGS:
+                speed = slopes[int(len(slopes) * MOVE_PCTL / 100)]
+        if track.get('move'):                       # once confirmed it stays until it may be standing again
+            if speed is None or speed < MOVE_OFF_MPS:
+                track['move'] = False
+                track.pop('move_since', None)
+        elif speed is not None and speed > MOVE_ON_MPS:   # to be confirmed: above MOVE_ON_MPS all the way
+            track['move'] = stamp - track.setdefault('move_since', stamp) >= MOVE_CONFIRM_S
+        else:
+            track.pop('move_since', None)
+        return track.get('move', False)
+
     def _lateral_speed(self, track, stamp):
         """(x, vx) metres right of the camera axis and m/s for a tracked person; None until reliable.
 
@@ -340,6 +376,7 @@ class Planner:
             else:
                 self.good = self.good + 1 if then - self.arrived <= STALE_S else 1
         seen, measured, used, crossing, why, beside = [], [], set(), 0, [], []
+        moving = []
         self.tracks = [tr for tr in self.tracks if stamp - tr['seen'] <= 0.5]
         merged = self._merge_twins(objs)
         for o in merged:
@@ -371,8 +408,10 @@ class Planner:
                 here = max(z, recent[len(recent) // 2])
                 if covered and not track['only_covered']:           # used for this result only
                     track['s'], track['size'], track['boxes'], track['held'], track['shape'] = track['before']
+            goes = bool(track) and not covered and o.cls in VEHICLES and self._moving(track, o.box, o.z, stamp)
             if self._in_lane(o.box, here):
                 seen.append((o.cls, o.box, BUMPER_M if cut_off else z))   # no usable distance -> as if at the bumper
+                moving.append(goes)
                 if track:
                     track['lane'] = (o.cls, o.box, z, stamp)
                 why.append((BUMPER_M if cut_off else z, o.cls, [int(v) for v in o.box], round(o.z, 2) if has_z else None, 'in lane'))
@@ -381,6 +420,7 @@ class Planner:
             elif motion and not self._cleared(track, motion[0]) and self._on_course(o, here, motion):
                 crossing += 1
                 seen.append((o.cls, o.box, z))
+                moving.append(False)
                 track['lane'] = (o.cls, o.box, z, stamp)
                 why.append((z, o.cls, [int(v) for v in o.box], round(o.z, 2), 'on course'))
             elif track and o.cls in TRACKED and self._edge_off_axis(o.box, here) < CAUTION_SIDE_M:
@@ -394,6 +434,7 @@ class Planner:
                 cls, box, z, then = lane
                 z -= self._travel(then, stamp)
                 seen.append((cls, box, z))
+                moving.append(False)
                 why.append((z, cls, [int(v) for v in box], None, 'missed, carried'))
             waiting = track.get('beside')
             if k not in used and waiting and stamp - waiting[1] <= LOST_HOLD_S:
@@ -401,7 +442,7 @@ class Planner:
         self.beside, self.crossing = beside, crossing
         self.nearest = min(why)[1:] if why else None   # (class, box, measured z, why) behind the gap, for the logs
         self.memory = [m for m in self.memory if stamp - m[3] <= PREDICT_S] + measured
-        self.seen, self.stamp = seen, stamp
+        self.seen, self.moving, self.stamp = seen, moving, stamp
         self.arrived = stamp if arrived is None else arrived
 
     def _intended_speed(self):
@@ -474,7 +515,9 @@ class Planner:
         self.hard = False
         if gap == math.inf and now - self.last_hard < CLEAR_HOLD_S:
             return self._out(now, 0.0, 'brake hold', gap, 'STOP_WAIT')     # it vanished right after a hard brake
-        wanted = min(self.stop_speed(gap), self.cruise)
+        # each thing ahead allows a speed: to stand behind it, or, for a moving vehicle, to stay FOLLOW_GAP_S behind
+        wanted = min([self.cruise] + [max(self.stop_speed(g), g / FOLLOW_GAP_S) if goes else self.stop_speed(g)
+                                      for (g, _), goes in zip(gaps, self.moving)])
         near = min((max(z - BUMPER_M - travelled, 0.0) for z in self.beside), default=math.inf)
         cautious = max(self.stop_speed(near), CAUTION_MPS)      # as if they could step in, but never standing for it
         caution = cautious < wanted

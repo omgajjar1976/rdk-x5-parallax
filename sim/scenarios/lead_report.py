@@ -1,31 +1,41 @@
 """Car-following drive, from simulator truth:  python3 scenarios/lead_report.py <run dir>...
-Time gap = true bumper gap / own speed, sampled while the lead drives, from SETTLE_S after it set off."""
-import json, math, os, sys
+Gaps are bumper gaps measured ALONG the test route (straight, junction, first bend). Time gap = gap / own speed, sampled
+while the lead drives, from SETTLE_S (env, default 10 as in target T6: within 1.6-2.4 s) after it set off."""
+import json, os, sys
+import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import score_drive as sd
+from lane_score import route_path, offset, HALF_CAR  # noqa: E402
 
-SETTLE_S, LEAD = 4.0, 'WEBOTS_VEHICLE1'
+SETTLE_S, LEAD = float(os.environ.get('SETTLE_S', '10')), 'WEBOTS_VEHICLE1'
+EGO_FRONT_M, REAR_M = 3.85, 1.04
+P = route_path()
 for d in sys.argv[1:]:
-    G = [json.loads(l) for l in open(d + '/gt.jsonl') if l.endswith('\n')]
-    S = [json.loads(l) for l in open(d + '/planner.jsonl') if l.endswith('\n')]
-    pos = [(g['t'], [a for a in g['actors'] if a['id'] == LEAD][0]['y']) for g in G]
-    moving = [t for (t0, y0), (t, y) in zip(pos, pos[1:]) if abs(y - y0) > 0.01]
+    G = [json.loads(l) for l in open(d.rstrip('/') + '/gt.jsonl') if l.endswith('\n')]
+    S = [json.loads(l) for l in open(d.rstrip('/') + '/planner.jsonl') if l.endswith('\n')]
+    rows = []                                              # (t, bumper gap along the route, own speed, lead route m)
+    for g in G:
+        a = next(a for a in g['actors'] if a['id'] == LEAD)
+        _, ie = offset(P, np.array([g['x'], g['y']]))
+        _, il = offset(P, np.array([a['x'], a['y']]))
+        rows.append((g['t'], (il - ie) * 0.1 - EGO_FRONT_M - REAR_M, g['v'], il * 0.1))
+    moving = [t for (_, _, _, s0), (t, _, _, s) in zip(rows, rows[1:]) if 0.005 < s - s0 < 2.0]       # >= 2 m in one frame: being placed
     if not moving:
         print(d, 'the lead car never moved'); continue
     start, stop = moving[0], moving[-1]
-    sample = [(sd.gap_ahead(g)[0], g['v']) for g in G if start + SETTLE_S <= g['t'] <= stop and g['v'] > 1.0]
-    tg = sorted(gap / v for gap, v in sample)
-    r = sd.score(G)
-    brakes, prev = 0, None
+    tg = np.array([gap / v for t, gap, v, _ in rows if start + SETTLE_S <= t <= stop and v > 1.0])
+    hard, prev = 0, None
     for s in S:
-        v = min(G, key=lambda g: abs(g['t'] - s['t']))['v'] if s['reason'] == 'brake' and prev != 'brake' else 0
-        brakes += v > 1.0 and start + SETTLE_S <= s['t'] <= stop
+        if s['reason'] == 'brake' and prev != 'brake' and start < s['t'] <= stop:
+            hard += min(rows, key=lambda r: abs(r[0] - s['t']))[2] > 1.0
         prev = s['reason']
-    last = G[-1]
-    if tg:
-        print(f"{os.path.basename(d)}: lead drove {stop - start:.1f} s; scored {stop - start - SETTLE_S:.1f} s | time gap median {tg[len(tg)//2]:.2f} s, "
-              f"inside 1.6-2.4 s {100 * sum(1.6 <= x <= 2.4 for x in tg) / len(tg):.0f} % | full brakes while following {brakes} | "
-              f"closest gap {min(sd.gap_ahead(g)[0] for g in G if g['t'] >= start):.2f} m | stands {sd.gap_ahead(last)[0]:.2f} m behind "
-              f"(speed {last['v']:.2f}) | collisions {len(r['collisions'])}")
+    at = {t: s for t, _, _, s in rows}
+    lead_mps = (at[stop] - at[start]) / max(stop - start, 1e-9)
+    after = [gap for t, gap, _, _ in rows if t >= start]
+    head = f'{os.path.basename(d.rstrip("/"))}: lead {lead_mps * 3.6:.1f} km/h for {stop - start:.1f} s'
+    if len(tg):
+        head += (f' | scored {max(stop - start - SETTLE_S, 0):.1f} s: time gap median {np.median(tg):.2f} s (p5 {np.percentile(tg, 5):.2f}, '
+                 f'p95 {np.percentile(tg, 95):.2f}), inside 1.6-2.4 s {100 * np.mean((tg >= 1.6) & (tg <= 2.4)):.0f} %')
     else:
-        print(d, 'no samples')
+        head += ' | no scored samples'
+    print(head + f' | full brakes while the lead drove {hard} | closest gap {min(after):.2f} m | ends {rows[-1][1]:.2f} m behind, '
+          f'speed {rows[-1][2]:.2f} m/s')

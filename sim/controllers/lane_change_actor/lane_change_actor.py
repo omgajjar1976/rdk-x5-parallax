@@ -1,6 +1,6 @@
 """Scenario script: moves the kinematic test car DEF WEBOTS_VEHICLE1 along road(1).
 Outer lane -> passes the ego car -> shifts into the ego lane ahead. Positions from SUMO net (netOffset 105.11,105.00)."""
-import math, os
+import math, os, sys
 from controller import Supervisor
 
 INNER_X, OUTER_X = -107.74, -113.21        # southbound lane centrelines (Webots coords)
@@ -38,7 +38,31 @@ tr, rot = car.getField('translation'), car.getField('rotation')
 ego = sup.getFromDef('WEBOTS_VEHICLE0') if LEAD or SIDE_BY_SIDE else None
 ci_t0 = ci_y0 = merge_t0 = None
 ego_start = lead_start = lead_from = None
+# HIL_LEAD_ROUTE=1 (lead mode, for a steering ego): the lead follows the test route round the bend and stops at its end,
+# or after HIL_LEAD_STOP_S seconds of driving, dead (harsher than any real braking).
+LEAD_ROUTE = LEAD and os.environ.get('HIL_LEAD_ROUTE') == '1'
+LEAD_STOP_S = float(os.environ.get('HIL_LEAD_STOP_S', '1e9'))
+if LEAD_ROUTE:
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'scenarios'))
+    from lane_score import route_path
+    ROUTE, STEP = route_path(), 0.1
+    ROUTE_LEAD_END = len(ROUTE) - 40
+route_from = None
 while sup.step(dt) != -1:
+    if LEAD_ROUTE:
+        ex, ey = ego.getPosition()[:2]
+        if route_from is None:
+            start = min(range(len(ROUTE)), key=lambda i: math.hypot(ROUTE[i][0] - ex, ROUTE[i][1] - ey))
+            route_from, ego_start = start * STEP + EGO_FRONT_M + REAR_M + LEAD_GAP, (ex, ey)
+        if lead_start is None and math.hypot(ex - ego_start[0], ey - ego_start[1]) > 0.5:
+            lead_start = sup.getTime()
+            print(f'lead car drives off at sim {lead_start:.2f} s', flush=True)
+        driven = 0.0 if lead_start is None else min(sup.getTime() - lead_start, LEAD_STOP_S)
+        i = min(int((route_from + LEAD_SPEED * driven) / STEP), ROUTE_LEAD_END)
+        a, b = ROUTE[max(i - 5, 0)], ROUTE[i + 5]
+        tr.setSFVec3f([float(ROUTE[i][0]), float(ROUTE[i][1]), 0.4])
+        rot.setSFRotation([0, 0, 1, math.atan2(b[1] - a[1], b[0] - a[0])])
+        continue
     if PARK_AT:
         tr.setSFVec3f([PARK_AT[0], PARK_AT[1], 0.4])
         rot.setSFRotation([0, 0, 1, PARK_AT[2]])
