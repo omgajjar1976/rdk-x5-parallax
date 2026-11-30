@@ -28,14 +28,18 @@ def generate_launch_description():
         DeclareLaunchArgument('drive', default_value='false'),
         DeclareLaunchArgument('cam_height', default_value='0.0'),
         DeclareLaunchArgument('model', default_value='/app/pydev_demo/models/yolo11m_detect_bayese_640x640_nv12_modified.bin'),
+        DeclareLaunchArgument('steer', default_value='false'),     # follow the lane (needs cam_lane_height: the camera's)
+        DeclareLaunchArgument('lane_cam_height', default_value='0.0'),
         SetEnvironmentVariable('ROS_DOMAIN_ID', '7'),
         SetEnvironmentVariable('RMW_IMPLEMENTATION', 'rmw_cyclonedds_cpp'),
         SetEnvironmentVariable('CYCLONEDDS_URI', ['file://' + here + '/../config/', LaunchConfiguration('dds')]),
         node('hil_input_node.py'),
         # 0.35 m: nothing outside the simulated car can be nearer to its camera; narrows the stereo search 260 -> 66 px
-        node('stereo_yolo_node.py', extra=['-p', 'min_distance_m:=0.35', '-p', ['model:=', LaunchConfiguration('model')]],
+        node('stereo_yolo_node.py', extra=['-p', 'min_distance_m:=0.35', '-p', ['model:=', LaunchConfiguration('model')],
+                                          '-p', ['lane_cam_height_m:=', LaunchConfiguration('lane_cam_height')]],
              condition=IfCondition(LaunchConfiguration('yolo'))),
-        node('planner_node.py', extra=['-p', ['cam_height_m:=', LaunchConfiguration('cam_height')]],
+        node('planner_node.py', extra=['-p', ['cam_height_m:=', LaunchConfiguration('cam_height')],
+                                       '-p', ['steer:=', LaunchConfiguration('steer')]],
              condition=IfCondition(LaunchConfiguration('drive'))),
         node('safety_node.py', condition=IfCondition(LaunchConfiguration('drive'))),
     ])

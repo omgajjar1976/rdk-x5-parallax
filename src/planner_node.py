@@ -3,7 +3,7 @@
 
 In:  /stereo_yolo/detections, /image_combine_raw/right/camera_info (fx, fy, cx),
      /hil/ego/speed (std_msgs/Float32 m/s, the car's speedometer)
-Out: /hil/planner/cmd    ackermann_msgs/AckermannDriveStamped, at once for each result and at 15 Hz, to the safety node (steering 0: straight road only);
+Out: /hil/planner/cmd    ackermann_msgs/AckermannDriveStamped, at once for each result and at 15 Hz, to the safety node (steering: 0, or lane following with steer:=true, from /stereo_yolo/lane);
                          header.stamp = stamp of the image the command is based on (send time before the first image)
      /hil/planner/state  std_msgs/String JSON {t, reason, speed, gap, res: [arrival time, image age then, interval]}
 Run with use_sim_time:=true.
@@ -19,6 +19,7 @@ from rclpy.node import Node
 from sensor_msgs.msg import CameraInfo
 from std_msgs.msg import Float32, String
 
+from lane_geom import steering
 from planner_logic import Obj, Planner
 
 
@@ -28,6 +29,9 @@ class PlannerNode(Node):
         self.cruise = self.declare_parameter('cruise_mps', 20 / 3.6).value
         self.cam_height = self.declare_parameter('cam_height_m', 0.0).value   # camera above a flat road; 0 = off
         self.planner, self.reason = None, None
+        self.steer = self.declare_parameter('steer', False).value    # follow the lane; False: straight road, steering 0
+        self.lane, self.speed = None, 0.0                            # (fit, image stamp) of the last lane seen
+        self.create_subscription(String, '/stereo_yolo/lane', self.on_lane, 1)
         self.src_stamp = None      # header.stamp of the newest image behind the decision, sent with the command
         self.log_det = None        # the newest result as received, written once into the state topic (for replay)
         self.arrived = None        # (sim time a result arrived, its image age then, gap since the previous one)
@@ -45,7 +49,13 @@ class PlannerNode(Node):
             self.get_logger().info(f'camera fx={ci.p[0]:.1f} cx={ci.p[2]:.0f}, cruise {self.cruise * 3.6:.0f} km/h, '
                                    + (f'road distance on (height {self.cam_height:.2f} m)' if self.cam_height else 'road distance off'))
 
+    def on_lane(self, m):
+        d = json.loads(m.data)
+        if d['fit'] is not None:
+            self.lane = (tuple(d['fit']), d['stamp'])
+
     def on_speed(self, m):
+        self.speed = float(m.data)
         if self.planner is not None:
             self.planner.odometry(self.get_clock().now().nanoseconds * 1e-9, float(m.data))
 
@@ -75,16 +85,22 @@ class PlannerNode(Node):
         d = self.planner.decide(t)
         m = AckermannDriveStamped()
         m.header.stamp = self.src_stamp or now.to_msg()   # the IMAGE's stamp, so the bridge can measure image-to-command
-        m.drive.speed = float(d.speed)
+        speed, reason, angle = float(d.speed), d.reason, 0.0
+        if self.steer:
+            angle = steering(self.lane[0] if self.lane else None, t - self.lane[1] if self.lane else 0.0, self.speed)
+            if angle is None:
+                speed, reason, angle = 0.0, 'no lane', 0.0
+        m.drive.speed, m.drive.steering_angle = speed, float(angle)
         self.pub.publish(m)
         gap = round(d.gap, 2) if math.isfinite(d.gap) else None
-        self.pub_state.publish(String(data=json.dumps({'t': round(t, 3), 'state': self.planner.state, 'reason': d.reason, 'speed': round(d.speed, 2), 'gap': gap,
+        self.pub_state.publish(String(data=json.dumps({'t': round(t, 3), 'state': self.planner.state, 'reason': reason, 'speed': round(speed, 2), 'gap': gap,
+                                                   'steer': round(float(angle), 4), 'lane': [round(v, 4) for v in self.lane[0]] if self.lane else None,
                                                    'crossing': self.planner.crossing, 'near': self.planner.nearest, 'det': self.log_det,
                                                    'res': [round(v, 3) for v in self.arrived] if self.arrived else None})))
         self.log_det = None
-        if d.reason != self.reason:
-            self.get_logger().info(f'sim {t:.2f}s  {self.reason} -> {d.reason}  speed {d.speed:.1f} m/s  gap {gap} m')
-            self.reason = d.reason
+        if reason != self.reason:
+            self.get_logger().info(f'sim {t:.2f}s  {self.reason} -> {reason}  speed {speed:.1f} m/s  gap {gap} m')
+            self.reason = reason
 
 
 def main():

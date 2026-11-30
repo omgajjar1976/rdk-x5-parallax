@@ -14,8 +14,8 @@ stop() {                                         # background jobs ignore INT, s
 trap 'stop; exit 0' INT TERM
 for n in hil_input_node safety_node; do python3 $S/$n.py --ros-args -p use_sim_time:=true & pids+=($!); done
 # road-contact distance OFF by default (no gain through the whole planner in replay); CAM_HEIGHT=1.70 (simulated camera) tries it
-python3 $S/planner_node.py --ros-args -p use_sim_time:=true -p cam_height_m:=${CAM_HEIGHT:-0.0} & pids+=($!)
-"${STANDIN_PYTHON:-python3}" stereo_yolo_laptop.py --ros-args -p use_sim_time:=true -p emulate_board:=${EMULATE:-true} & pids+=($!)
+python3 $S/planner_node.py --ros-args -p use_sim_time:=true -p cam_height_m:=${CAM_HEIGHT:-0.0} -p steer:=${STEER:-false} & pids+=($!)
+"${STANDIN_PYTHON:-python3}" stereo_yolo_laptop.py --ros-args -p use_sim_time:=true -p emulate_board:=${EMULATE:-true} -p lane_cam_height_m:=$([ "${STEER:-false}" = true ] && echo 1.70 || echo 0.0) & pids+=($!)
 sleep "${1:-100000}" & S_PID=$!
 wait $S_PID
 stop

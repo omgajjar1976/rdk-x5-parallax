@@ -31,6 +31,7 @@ from ai_msgs.msg import Attribute, PerceptionTargets, Roi, Target
 PYDEV = os.environ.get('PYDEV_DEMO', '/app/pydev_demo')
 
 import stereo_geom  # noqa: E402
+from lane_geom import LaneTracker  # noqa: E402
 from stereo_geom import box_disparity, decode_yolov8_level, letterbox_nv12, nms, search_px  # noqa: E402
 
 COCO = [l.strip() for l in open(os.path.join(PYDEV, '02_detection_sample/03_ultralytics_yolov8/coco_classes.names'))]
@@ -52,6 +53,12 @@ class StereoYolo(Node):
         if self.pool:
             cv2.setNumThreads(1)      # our threads share the patches; OpenCV's own would only get in their way
         self.fxB = None  # px*m, from camera_info
+        # lane following: camera height above the road (m); 0 = off. Position of the left camera from the rear axle.
+        self.lane_height = self.declare_parameter('lane_cam_height_m', 0.0).value
+        self.lane_forward = self.declare_parameter('lane_cam_forward_m', 1.72).value
+        self.lane_left = self.declare_parameter('lane_cam_left_m', 0.04).value
+        self.lane = None
+        self.pub_lane = self.create_publisher(String, '/stereo_yolo/lane', 10)
         self.acc, self.t_acc = [], time.perf_counter()
         self.create_subscription(CameraInfo, '/image_combine_raw/right/camera_info', self.on_info, 1)
         # depth 1: newest frame, no backlog; RELIABLE because best-effort drops whole 4 MB frames (got none)
@@ -77,6 +84,8 @@ class StereoYolo(Node):
         self.scales = {k: (q.scale.astype(np.float32) if int(q.quant_type) == 2 else None) for k, q in self.quants.items()}
 
     def on_info(self, ci):
+        if self.lane_height > 0 and self.lane is None and ci.p[0] > 0:
+            self.lane = LaneTracker(ci.p[0], ci.p[5], ci.p[2], ci.p[6], self.lane_height, self.lane_forward, self.lane_left)
         if ci.p[0] > 0 and ci.p[3] < 0:
             fxB = -ci.p[3] / 1000.0   # P[3] = -fx*B with B in mm
             if self.fxB is None:
@@ -109,6 +118,11 @@ class StereoYolo(Node):
         yy = a[:W * H2].reshape(H2, W)
         L, R = yy[:H], yy[H:]
         uv = a[W * H2:].reshape(H2 // 2, W // 2, 2)[:H // 2]   # left half of the UV plane rows
+        if self.lane is not None:      # before detection: steering should not wait for the model
+            t_lane = time.perf_counter()
+            fit = self.lane.update(L)
+            self.pub_lane.publish(String(data=json.dumps({'stamp': msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9,
+                                                          'fit': fit, 'ms': round(1e3 * (time.perf_counter() - t_lane), 2)})))
         t1 = time.perf_counter()
         boxes, ids, scores = self.detect(L, uv)
         t2 = time.perf_counter()

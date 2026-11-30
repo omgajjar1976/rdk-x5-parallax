@@ -101,6 +101,7 @@ ACTOR_DEFS = ['HIL_PED_A', 'HIL_PED_B', 'WEBOTS_VEHICLE1'] + [f'SUMO_VEHICLE{i}'
 gt_log = open(os.environ['HIL_GT_LOG'], 'w') if os.environ.get('HIL_GT_LOG') else None
 END_STOPPED_S = float(os.environ.get('HIL_END_STOPPED_S', '0'))
 END_Y = float(os.environ['HIL_END_Y']) if os.environ.get('HIL_END_Y') else None
+END_X = float(os.environ['HIL_END_X']) if os.environ.get('HIL_END_X') else None     # past this x (end of the first bend)
 # fault test: HIL_BLANK_CAM=<from>,<to> (sim s): send no camera images in that window (clock and speedometer go on)
 BLANK = [float(v) for v in os.environ.get('HIL_BLANK_CAM', '').split(',') if v]
 drove, still_since = False, None
@@ -141,6 +142,10 @@ while True:
         node.get_logger().info('test end: ego passed y %.0f at sim %.1f s' % (END_Y, t))
         quit_sim()
         break
+    if END_X is not None and ego.getPosition()[0] > END_X:
+        node.get_logger().info('test end: ego passed x %.0f at sim %.1f s' % (END_X, t))
+        quit_sim()
+        break
     if END_STOPPED_S:
         speed_now = math.hypot(*ego.getVelocity()[:2])
         drove = drove or speed_now > 1.0
@@ -153,7 +158,8 @@ while True:
     if stale or cmd['speed'] < 0.05:
         d.setCruisingSpeed(0.0); d.setBrakeIntensity(1.0)
     else:
-        d.setBrakeIntensity(0.0); d.setCruisingSpeed(cmd['speed'] * 3.6); d.setSteeringAngle(cmd['steer'])
+        d.setBrakeIntensity(0.0); d.setCruisingSpeed(cmd['speed'] * 3.6)
+        d.setSteeringAngle(-cmd['steer'])          # AckermannDrive: left positive; Webots: right positive
     if stale != braking:
         node.get_logger().info('no command from the board: brake held (normal until the board is up, and after it stops)' if stale else 'commands from the board: driving')
         braking = stale
