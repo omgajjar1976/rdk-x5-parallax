@@ -1,0 +1,19 @@
+547 frames from 10 drives; visible truth objects: {'person': 306, 'vehicle': 940}
+
+yolo11m: road detections matched to no visible truth object: 464 (0.85 per frame; includes parked/hidden objects the truth list lacks)
+  vehicle  2-10 m: found  296/298  =  99.3 % | distance error: median  1.7 %, over 15 % too FAR  4.1 %, too NEAR  0.0 % | no distance 2
+  vehicle 10-20 m: found  198/215  =  92.1 % | distance error: median  8.5 %, over 15 % too FAR 23.7 %, too NEAR  5.1 % | no distance 0
+  vehicle 20-40 m: found  384/427  =  89.9 % | distance error: median 10.0 %, over 15 % too FAR  5.1 %, too NEAR 20.4 % | no distance 11
+  person   2-10 m: found   57/57   = 100.0 % | distance error: median  4.1 %, over 15 % too FAR  0.0 %, too NEAR  0.0 % | no distance 0
+  person  10-20 m: found  115/115  = 100.0 % | distance error: median  6.3 %, over 15 % too FAR  9.6 %, too NEAR  0.0 % | no distance 0
+  person  20-40 m: found  129/134  =  96.3 % | distance error: median  4.8 %, over 15 % too FAR  3.9 %, too NEAR  0.8 % | no distance 0
+  all: 1179/1246 = 94.6 %
+
+yolo11s: road detections matched to no visible truth object: 372 (0.68 per frame; includes parked/hidden objects the truth list lacks)
+  vehicle  2-10 m: found  298/298  = 100.0 % | distance error: median  1.7 %, over 15 % too FAR  3.0 %, too NEAR  0.3 % | no distance 2
+  vehicle 10-20 m: found  202/215  =  94.0 % | distance error: median  8.4 %, over 15 % too FAR 22.3 %, too NEAR  5.9 % | no distance 0
+  vehicle 20-40 m: found  339/427  =  79.4 % | distance error: median  9.6 %, over 15 % too FAR  5.7 %, too NEAR 18.8 % | no distance 3
+  person   2-10 m: found   57/57   = 100.0 % | distance error: median  3.9 %, over 15 % too FAR  1.8 %, too NEAR  0.0 % | no distance 0
+  person  10-20 m: found  115/115  = 100.0 % | distance error: median  6.2 %, over 15 % too FAR  9.6 %, too NEAR  0.0 % | no distance 0
+  person  20-40 m: found   61/134  =  45.5 % | distance error: median  5.0 %, over 15 % too FAR  6.6 %, too NEAR  0.0 % | no distance 0
+  all: 1072/1246 = 86.0 %

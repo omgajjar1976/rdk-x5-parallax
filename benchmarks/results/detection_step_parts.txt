@@ -1,0 +1,6 @@
+92 frames x 3, idle board
+  letterbox (CPU)                  median   0.30 ms  p95   0.33
+  BPU run (model + runtime copy)   median  37.91 ms  p95  37.97
+  decode (CPU)                     median   4.04 ms  p95   4.68
+  NMS + rescale (CPU)              median   0.77 ms  p95   0.84
+  sum of medians                           43.02 ms

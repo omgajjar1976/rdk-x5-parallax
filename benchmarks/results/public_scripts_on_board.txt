@@ -1,0 +1,12 @@
+== bench_stereo.py (public data, on the board)
+12 frames, 42 boxes, 8 cores | per frame, median (p95) ms
+  Python, 8 threads        34.8 (47.7)
+  C++ library, 1 thread      2.2 (3.0)   16.1x faster
+  same result 42/42, largest disparity difference 0.000010 px
+== split_detect_step.py (public data, on the board)
+12 frames x 15, idle board
+  letterbox (CPU)                  median   0.30 ms  p95   0.31
+  BPU run (model + runtime copy)   median  37.90 ms  p95  37.95
+  decode (CPU)                     median   4.02 ms  p95   4.64
+  NMS + rescale (CPU)              median   0.77 ms  p95   0.84
+  sum of medians                           42.99 ms

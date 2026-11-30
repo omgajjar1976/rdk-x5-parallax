@@ -1,0 +1,12 @@
+run 1
+raw TCP over Ethernet: laptop -> board 940 Mbit/s | board -> laptop 941 Mbit/s
+  one NV12 pair   0.68 MB: time to arrive median 5.9 ms, p95 6.0 ms
+  one bgr8 pair   1.35 MB: time to arrive median 11.7 ms, p95 11.8 ms
+run 2
+raw TCP over Ethernet: laptop -> board 941 Mbit/s | board -> laptop 941 Mbit/s
+  one NV12 pair   0.68 MB: time to arrive median 5.9 ms, p95 6.0 ms
+  one bgr8 pair   1.35 MB: time to arrive median 11.7 ms, p95 11.8 ms
+run 3
+raw TCP over Ethernet: laptop -> board 941 Mbit/s | board -> laptop 942 Mbit/s
+  one NV12 pair   0.68 MB: time to arrive median 5.9 ms, p95 6.0 ms
+  one bgr8 pair   1.35 MB: time to arrive median 11.7 ms, p95 11.8 ms

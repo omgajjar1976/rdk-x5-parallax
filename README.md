@@ -125,6 +125,7 @@ for scoring. Videos play in simulator time.
 
 Inside the middle of each box, a 7x7 grid of 15x15 patches is matched (NCC) along the same row in the right image, with
 a sub-pixel peak fit. The median disparity *d* gives **Z = f·B / d**, with f and B taken from `camera_info`.
+`tools/build_native.sh` builds the C++ version of this step; without it the Python version runs.
 
 ### Driving logic
 
@@ -162,6 +163,21 @@ RDK X5 driving the simulated car over USB, straight road, 20 km/h set speed, rec
 
 The current code, which includes later planner refinements, passed all 15 test files on the board and a live board drive
 over Ethernet on 30 November 2026.
+
+### Stereo distance in C++
+
+A small C++ library (no dependencies, one thread) gives the same distances as the Python version.
+Full method, raw outputs and scripts: **[benchmarks](docs/benchmarks.md)**.
+
+| Measure, 30 November 2026 | Python | C++ |
+|---|---|---|
+| Stereo per frame on the board, 89 simulator frames, median (alone) | 32.7 ms on 8 threads | **2.2 ms on 1 thread** |
+| Perception node per frame, driving | 87 ms | **50 ms** |
+| Results per second, driving | 9.9 | **13.6** |
+| Image-to-command delay, 95th percentile, simulator time | 190 ms | **120 ms** |
+| Same, real time | 233 ms | **135 ms** |
+
+Driving figures: 5 drives with Python and 3 with C++ of the same scripted scene; the longer scored run is still to come.
 
 ### Board pipeline speed-up
 
@@ -303,14 +319,17 @@ python3 -m venv --system-site-packages ~/parallax-venv
 ~/parallax-venv/bin/pip install ultralytics
 export STANDIN_PYTHON=~/parallax-venv/bin/python
 
-# 2. the board's message types
+# 2. optional but recommended: the C++ stereo step (needs g++)
+tools/build_native.sh
+
+# 3. the board's message types
 (cd sim/standin/ros_ws && source /opt/ros/jazzy/setup.bash && colcon build)
 
-# 3. D-Robotics helper code used by the perception node
+# 4. D-Robotics helper code used by the perception node
 git clone --depth 1 https://github.com/D-Robotics/x5-hobot-sp-samples ~/x5-hobot-sp-samples
 export PYDEV_DEMO=~/x5-hobot-sp-samples/debian/app/pydev_demo
 
-# 4. drive
+# 5. drive
 TARGET=laptop sim/scenarios/drive_test.sh 150 city
 ```
 
@@ -360,7 +379,7 @@ address and add `LINK=eth` to the drive command.
 **Copy the code to the board** and drive:
 
 ```bash
-./deploy.sh rdk                              # copies the board code to ~/parallax on the board
+./deploy.sh rdk                              # copies the board code to ~/parallax and builds the C++ step there
 sim/scenarios/drive_test.sh 150 city         # over USB; TARGET=board is the default
 LINK=eth sim/scenarios/drive_test.sh 150 city   # over the Ethernet cable
 ```
@@ -520,6 +539,7 @@ The sample helper skips `SCALE` quantized outputs. This repository decodes them 
 | `launch/`, `config/` | Launch files and network settings |
 | `sim/` | World generator, worlds, controllers, scenarios and scoring, laptop stand-in |
 | `tests/` | Unit and recorded-input tests |
+| `benchmarks/` | Benchmark scripts, sample data and raw results ([report](docs/benchmarks.md)) |
 | `tools/` | Camera recorder, video overlay, figure generator |
 | `docs/` | Diagrams, photos, demo media, design documents |
 
@@ -551,6 +571,7 @@ More notes with measurements: [UPSTREAM_ISSUES.md](UPSTREAM_ISSUES.md).
 
 | Document | Contents |
 |---|---|
+| [Benchmarks](docs/benchmarks.md) | Every speed and accuracy measurement on the board, with raw outputs |
 | [Architecture](docs/architecture.md) | Data flow, modules and their safety behaviour, ROS 2 graph |
 | [Proposal](docs/stage2/PROPOSAL.md) | The Stage 2 proposal as submitted: problem, users and targets |
 | [Engineering plan](docs/stage2/ENGINEERING_PLAN.md) | The Stage 2 plan: parts and risks |

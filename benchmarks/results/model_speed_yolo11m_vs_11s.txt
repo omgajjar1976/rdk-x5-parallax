@@ -1,0 +1,4 @@
+yolo11m_detect_bayese_640x640_nv12_modified.bin       Average latency is: 34.101128 ms  Frame rate is: 29.314094 FPS 
+yolo11s.bin                                           Average latency is: 16.194389 ms  Frame rate is: 61.694679 FPS 
+yolo11m_detect_bayese_640x640_nv12_modified.bin       Average latency is: 34.098160 ms  Frame rate is: 29.316420 FPS 
+yolo11s.bin                                           Average latency is: 16.221024 ms  Frame rate is: 61.589123 FPS 

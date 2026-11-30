@@ -1,0 +1,6 @@
+compiled
+89 frames, 275 boxes (3.1 per frame), search 66 px, as in the simulator
+round 1, 1 thread(s): per FRAME stereo ms  Python median   55.2 p95   98.8 | C++ median   29.3 p95   52.2 -> 1.88x | same disparity within 0.01 px: 275/275, largest difference 0.000 px
+round 1, 8 thread(s): per FRAME stereo ms  Python median   32.6 p95   56.2 | C++ median    4.8 p95    8.4 -> 6.79x | same disparity within 0.01 px: 275/275, largest difference 0.000 px
+round 2, 1 thread(s): per FRAME stereo ms  Python median   55.4 p95   99.3 | C++ median   29.3 p95   52.1 -> 1.89x | same disparity within 0.01 px: 275/275, largest difference 0.000 px
+round 2, 8 thread(s): per FRAME stereo ms  Python median   32.6 p95   56.1 | C++ median    4.8 p95    8.4 -> 6.79x | same disparity within 0.01 px: 275/275, largest difference 0.000 px
