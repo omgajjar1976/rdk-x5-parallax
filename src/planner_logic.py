@@ -24,6 +24,8 @@ Obj = namedtuple('Obj', 'cls box z')            # box = (x, y, w, h) px in the l
 Decision = namedtuple('Decision', 'speed reason gap')   # gap = front bumper to the nearest object in the lane
 
 BUMPER_M = 2.13            # Webots BmwX5: front end 3.85 m, left camera 1.72 m from the car origin
+CAM_FORWARD_M, CAM_LEFT_M = 1.72, 0.04    # left camera from the rear axle: places a detection on the lane fit
+LANE_SEEN_M = 25.0         # the lane is fitted this far; beyond it the bend is not extrapolated
 HALF_LANE_M = 1.4          # corridor half width around the camera axis (next lane centre is 5.5 m away)
 MIN_HEIGHT_M = {'person': 1.0, 'bicycle': 1.0, 'motorcycle': 1.0, 'car': 1.2, 'truck': 2.0, 'bus': 2.5}
 # own bonnet as the camera sees it (measured in the sim); a real rig needs its own rectangle
@@ -123,6 +125,7 @@ class Planner:
         self.tracks = []           # per object: {'s': [(stamp, bearing, z)], 'box', 'was_in': lane, 'far': m, 'held'}
         self.crossing = 0          # how many of the newest result are on course to enter the lane
         self.nearest = None
+        self.lane = None           # lane fit (lane_geom) while the car follows it; None: the way ahead is straight
         self.odo = []              # [(t, distance travelled, speed)] from the speedometer
 
     def odometry(self, t, speed):
@@ -143,8 +146,16 @@ class Planner:
         """Metres the car covered between two times."""
         return self._gone(until) - self._gone(since) if self.odo else self.speed * (until - since)
 
+    def _lane_right(self, z):
+        """How far right of the camera axis the middle of our path is, z metres ahead of the camera."""
+        if self.lane is None:
+            return 0.0
+        x = min(max(z + CAM_FORWARD_M, 0.0), LANE_SEEN_M)
+        return CAM_LEFT_M - (self.lane[0] + self.lane[1] * x + self.lane[2] * x * x)
+
     def _sides(self, box, z):
-        return ((u - self.cx) * z / self.fx for u in (box[0], box[0] + box[2]))     # metres right of the camera axis
+        shift = self._lane_right(z)
+        return ((u - self.cx) * z / self.fx - shift for u in (box[0], box[0] + box[2]))     # metres right of our path
 
     def _in_lane(self, box, z):
         left, right = self._sides(box, z)
@@ -256,7 +267,8 @@ class Planner:
         now_z = sorted(z - self._travel(t, stamp) for t, _, z in tr)
         now_z = (now_z[len(now_z) // 2] + now_z[(len(now_z) - 1) // 2]) / 2        # median distance, referred to now
         ts = [t - stamp for t, _, _ in tr]
-        xs = [b * (now_z + self._travel(t, stamp)) for t, b, _ in tr]
+        ds = [now_z + self._travel(t, stamp) for t, _, _ in tr]
+        xs = [b * d - self._lane_right(d) for (_, b, _), d in zip(tr, ds)]
         mt, mx = sum(ts) / len(ts), sum(xs) / len(xs)
         vx = sum((t - mt) * (x - mx) for t, x in zip(ts, xs)) / sum((t - mt) ** 2 for t in ts)
         return mx - vx * mt, vx
@@ -372,7 +384,8 @@ class Planner:
                 track['lane'] = (o.cls, o.box, z, stamp)
                 why.append((z, o.cls, [int(v) for v in o.box], round(o.z, 2), 'on course'))
             elif track and o.cls in TRACKED and self._edge_off_axis(o.box, here) < CAUTION_SIDE_M:
-                if not self._cleared(track, motion[0] if motion else (o.box[0] + o.box[2] / 2 - self.cx) / self.fx * here):
+                if not self._cleared(track, motion[0] if motion else
+                                     (o.box[0] + o.box[2] / 2 - self.cx) / self.fx * here - self._lane_right(here)):
                     beside.append(z)
                     track['beside'] = (z, stamp)
         for k, track in enumerate(self.tracks):          # in the lane a moment ago and not in this result: still there

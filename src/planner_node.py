@@ -72,6 +72,9 @@ class PlannerNode(Node):
         now = self.get_clock().now().nanoseconds * 1e-9
         prev = self.arrived[0] if self.arrived else now
         self.arrived = (now, now - stamp, now - prev)
+        if self.steer:      # "in our lane" follows the bend the car is steering into
+            fresh = steering(self.lane[0] if self.lane else None, stamp - self.lane[1] if self.lane else 0.0, self.speed) is not None
+            self.planner.lane = self.lane[0] if fresh else None
         self.planner.see(objs, stamp, arrived=now)
         self.log_det = {'stamp': round(stamp, 3), 'arrived': round(now, 3),
                         'objs': [[o.cls, [int(v) for v in o.box], round(o.z, 2) if math.isfinite(o.z) else None] for o in objs]}

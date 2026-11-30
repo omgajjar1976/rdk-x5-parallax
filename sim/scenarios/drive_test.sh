@@ -65,7 +65,7 @@ try:
 except (KeyboardInterrupt, rclpy.executors.ExternalShutdownException):
     pass
 PY
-if [ "${SCENARIO:-}" = empty ]; then CROSS=-1000; HIL_CUTIN=away; export HIL_END_Y=-55; fi    # -1000: pedestrians stand at their start
+if [ "${SCENARIO:-}" = empty ]; then CROSS=-1000; HIL_CUTIN=away; [ -n "${HIL_END_X:-}" ] || export HIL_END_Y=-55; fi    # -1000: pedestrians stand at their start
 if [ "${SCENARIO:-}" = lead ]; then CROSS=-1000; HIL_CUTIN=lead; export HIL_LEAD_KMH=${LEAD_KMH:-10}; fi
 timeout $((SECS + 10)) env ESTOP="${ESTOP:-}" python3 "$OUT/state_rec.py" "$OUT/planner.jsonl" "$SECS" &
 REC=$!
