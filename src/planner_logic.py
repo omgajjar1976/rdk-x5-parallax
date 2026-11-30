@@ -85,6 +85,9 @@ SHAPE_JUMP = 1.20
 # FOLLOWING a vehicle that is seen to be moving: keep FOLLOW_GAP_S behind it instead of planning to stand behind it.
 # The emergency brake does not change: it still treats every vehicle as if it stood.
 FOLLOW_GAP_S = 2.0
+# ...but never planned closer than the emergency distance plus this: at 10 km/h the two are the same 5.6 m, and the car
+# was braking hard 31 times in 38 s (laptop). Slow following is then a little over 2 s (comfort before the number).
+FOLLOW_MARGIN_M = 0.6
 # Is it moving? Position = our travel + its distance from the box HEIGHT (steadier than stereo far out); speed = the
 # MOVE_PCTL-th percentile of the slopes over MOVE_WINDOW_S: low, so only a clear motion counts. On 19 logged drives up
 # to a parked car this read above MOVE_ON_MPS in 0.7 % of results, never for longer than 0.2 s (stereo slopes: 37 %).
@@ -462,6 +465,13 @@ class Planner:
         room = max(gap - STOP_AT_M, 0.0)
         return GENTLE_MPS2 * (-GENTLE_DELAY_S + math.sqrt(GENTLE_DELAY_S ** 2 + 2 * room / GENTLE_MPS2))
 
+    @classmethod
+    def follow_speed(cls, gap):
+        """Speed behind a moving vehicle `gap` ahead: FOLLOW_GAP_S behind it, clear of the emergency distance."""
+        room = max(gap - GAP_MIN_M - FOLLOW_MARGIN_M, 0.0)           # invert stop_gap(v) <= gap - FOLLOW_MARGIN_M
+        clear = DECEL_MPS2 * (-REACT_S + math.sqrt(REACT_S ** 2 + 2 * room / DECEL_MPS2))
+        return min(gap / FOLLOW_GAP_S, clear)
+
     @staticmethod
     def slow_gap(v):
         """The gap at which stop_speed(gap) == v: closer than this, speed v has to come down."""
@@ -516,7 +526,7 @@ class Planner:
         if gap == math.inf and now - self.last_hard < CLEAR_HOLD_S:
             return self._out(now, 0.0, 'brake hold', gap, 'STOP_WAIT')     # it vanished right after a hard brake
         # each thing ahead allows a speed: to stand behind it, or, for a moving vehicle, to stay FOLLOW_GAP_S behind
-        wanted = min([self.cruise] + [max(self.stop_speed(g), g / FOLLOW_GAP_S) if goes else self.stop_speed(g)
+        wanted = min([self.cruise] + [max(self.stop_speed(g), self.follow_speed(g)) if goes else self.stop_speed(g)
                                       for (g, _), goes in zip(gaps, self.moving)])
         near = min((max(z - BUMPER_M - travelled, 0.0) for z in self.beside), default=math.inf)
         cautious = max(self.stop_speed(near), CAUTION_MPS)      # as if they could step in, but never standing for it
