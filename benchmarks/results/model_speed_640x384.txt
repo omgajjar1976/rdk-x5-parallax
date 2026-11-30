@@ -1,0 +1,10 @@
+== yolo11m_detect_bayese_640x640_nv12_modified.bin
+Frame count: 200,  Thread Average: 34.139881 ms,  thread max latency: 35.550999 ms,  thread min latency: 34.023998 ms,  FPS: 29.276327
+  Average    latency    is: 34.139881 ms
+== yolo11m_bayese_640x384_nv12.bin
+Frame count: 200,  Thread Average: 21.700035 ms,  thread max latency: 23.174000 ms,  thread min latency: 21.605000 ms,  FPS: 46.056896
+  Average    latency    is: 21.700035 ms
+yolo11m_640: input 640x640
+yolo11m_640: whole detection step median 43.0 ms, p95 43.6 ms over 547 frames
+yolo11m_384: input 640x384
+yolo11m_384: whole detection step median 29.6 ms, p95 29.8 ms over 547 frames

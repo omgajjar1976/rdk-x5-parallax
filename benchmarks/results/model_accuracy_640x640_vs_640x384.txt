@@ -1,0 +1,19 @@
+547 frames from 10 drives; visible truth objects: {'person': 306, 'vehicle': 940}
+
+yolo11m_640: road detections matched to no visible truth object: 464 (0.85 per frame; includes parked/hidden objects the truth list lacks)
+  vehicle  2-10 m: found  296/298  =  99.3 % | distance error: median  1.7 %, over 15 % too FAR  4.1 %, too NEAR  0.0 % | no distance 2
+  vehicle 10-20 m: found  198/215  =  92.1 % | distance error: median  8.5 %, over 15 % too FAR 23.7 %, too NEAR  5.1 % | no distance 0
+  vehicle 20-40 m: found  384/427  =  89.9 % | distance error: median 10.0 %, over 15 % too FAR  5.1 %, too NEAR 20.4 % | no distance 11
+  person   2-10 m: found   57/57   = 100.0 % | distance error: median  4.1 %, over 15 % too FAR  0.0 %, too NEAR  0.0 % | no distance 0
+  person  10-20 m: found  115/115  = 100.0 % | distance error: median  6.3 %, over 15 % too FAR  9.6 %, too NEAR  0.0 % | no distance 0
+  person  20-40 m: found  129/134  =  96.3 % | distance error: median  4.8 %, over 15 % too FAR  3.9 %, too NEAR  0.8 % | no distance 0
+  all: 1179/1246 = 94.6 %
+
+yolo11m_384: road detections matched to no visible truth object: 468 (0.86 per frame; includes parked/hidden objects the truth list lacks)
+  vehicle  2-10 m: found  296/298  =  99.3 % | distance error: median  1.7 %, over 15 % too FAR  3.4 %, too NEAR  0.0 % | no distance 2
+  vehicle 10-20 m: found  199/215  =  92.6 % | distance error: median  8.7 %, over 15 % too FAR 24.6 %, too NEAR  6.5 % | no distance 0
+  vehicle 20-40 m: found  385/427  =  90.2 % | distance error: median  9.7 %, over 15 % too FAR  4.5 %, too NEAR 19.8 % | no distance 11
+  person   2-10 m: found   57/57   = 100.0 % | distance error: median  4.5 %, over 15 % too FAR  0.0 %, too NEAR  0.0 % | no distance 0
+  person  10-20 m: found  115/115  = 100.0 % | distance error: median  6.1 %, over 15 % too FAR 10.4 %, too NEAR  0.0 % | no distance 0
+  person  20-40 m: found  127/134  =  94.8 % | distance error: median  5.0 %, over 15 % too FAR  4.7 %, too NEAR  0.8 % | no distance 0
+  all: 1179/1246 = 94.6 %

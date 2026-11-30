@@ -18,6 +18,7 @@ scripts are in [`benchmarks/`](../benchmarks). Driving numbers come from the boa
 | 7 | **Stereo distance in C++** | stereo per frame 32.7 → 4.5 ms | Board, same frames |
 | 8 | **Cortex-A55 dot-product instructions in the C++ matcher** | **4.5 → 2.2 ms**; same results | Board, same frames |
 | 7 + 8 | Both, while driving | **stereo + message 43 → 6 ms; node 87 → 50 ms; 9.9 → 13.6 results/s** | Board in the loop |
+| 9 | **YOLO11m compiled for 640x384** (no padded rows for 640x352 frames) | **model 34.1 → 21.7 ms**; same objects found | Board, same 547 frames |
 
 ## Stereo distance in C++
 
@@ -76,7 +77,7 @@ per second. The longer scored run is still to be done.
 
 ## Where one detection step goes
 
-YOLO11m, 640x352 input, idle board ([script](../benchmarks/split_detect_step.py),
+YOLO11m 640x640, 640x352 frames, idle board ([script](../benchmarks/split_detect_step.py),
 [raw](../benchmarks/results/detection_step_parts.txt)).
 
 | Part | Median | p95 |
@@ -107,6 +108,58 @@ when a detection matches a simulator object that is visible in the ground-truth 
 
 **Decision: YOLO11m.** The smaller model is much faster, but finds fewer than half of the distant people. The frames come
 from one simulated city road (10 drives), so this compares the two models; it is not a general accuracy score.
+
+## YOLO11m compiled for the camera's shape
+
+The simulator's frames are 640x352. A 640x640 model gets them with 288 rows of padding, 45 % of its input. The same
+YOLO11m weights compiled for **640x384** keep every image pixel at the same scale and drop most of the padding.
+([speed](../benchmarks/results/model_speed_640x384.txt),
+[accuracy](../benchmarks/results/model_accuracy_640x640_vs_640x384.txt))
+
+| Measure on the board | 640x640 (RDK model package) | 640x384 (built here) |
+|---|---|---|
+| Model alone (`hrt_model_exec perf`, 200 frames) | 34.1 ms | **21.7 ms** |
+| Whole detection step, median, 547 frames | 43.0 ms | **29.6 ms** |
+| All listed objects found | 1179 / 1246 (94.6 %) | **1179 / 1246 (94.6 %)** |
+| Vehicles at 20–40 m | 89.9 % | 90.2 % |
+| People at 20–40 m | 96.3 % | 94.8 % (127 vs 129 of 134) |
+| Detections matched to no listed object | 464 | 468 |
+
+Compared with the smaller YOLO11s above, which also saves time but loses half of the distant people, matching the input
+shape saves time at almost the same accuracy.
+
+**Live, board in the loop** (same scripted drive, 5 drives each; the Python column is from the table above):
+
+| Measure | Python stereo, 640x640 | C++ stereo, 640x384 |
+|---|---|---|
+| Perception node per frame | 87 ms | **36 ms** |
+| Image → planner, simulator time, median / p95 | 110 / 150 ms | **30 / 60 ms** |
+| Image → command at the car, simulator time, median / p95 | 140 / 190 ms | **70 / 100 ms** |
+| Image → command, real time, median / p95 | 169 / 233 ms | **79 / 114 ms** |
+| Results per second | 9.9 | 13.7 |
+| Collisions | 0 | 0 |
+
+The result rate stays near 14 per second because the drives are now limited by how fast this test bench sends frames.
+Four saved traffic scenarios (random batch seeds 40, 43, 48, 56) also passed with this model.
+
+**Scope.** This build fits 640x352 frames. A 1280x1088 camera frame would be shrunk more in 640x384 than in 640x640
+(to 451x384 instead of 640x544), so it needs its own shape, such as 640x544; that has not been built or measured.
+
+**Build it** (x86 Linux; the compiler runs on the CPU, no Docker needed):
+
+```bash
+uv venv --python 3.10 x5env
+uv pip install --python x5env/bin/python --torch-backend=cpu rdkx5-yolo-mapper==1.0.0 setuptools==80.9.0
+# D-Robotics' export_monkey_patch.py and mapper.py: github.com/D-Robotics/rdk_model_zoo, branch rdk_x5,
+#   samples/vision/ultralytics_yolo/conversion
+python3 tools/export_x5_onnx.py yolo11m.pt <that folder> 384 640
+PATH=$PWD/x5env/bin:$PATH x5env/bin/python <that folder>/mapper.py --onnx yolo11m.onnx \
+    --cal-images <50 images> --cal-sample-num 50 --output-dir out
+```
+
+Calibration used 50 general photos from COCO128, none of the test frames. The compiler was `hb_mapper` 1.24.3, the version
+that built the board's own model; float-to-int8 cosine similarity of the six outputs was 0.993 to 0.9999. To drive with
+it: `MODEL=/path/on/board/yolo11m_bayese_640x384_nv12.bin sim/scenarios/drive_test.sh`.
 
 ## Simulator link
 
