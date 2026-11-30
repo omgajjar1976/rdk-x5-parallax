@@ -1,5 +1,7 @@
 # Parallax: Stage 2 engineering plan
 
+> The Stage 2 engineering plan as submitted. For what is built today and how to run it, see the [README](../../README.md).
+
 ## Bill of materials
 
 | # | Item | Qty | Supplier / SKU | Voltage / interface | Status |

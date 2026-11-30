@@ -13,8 +13,8 @@
 <text x="194.0" y="318.0" font-size="15" fill="#666666" text-anchor="middle">stereo 640x352, 14 Hz, watchdog</text>
 <rect x="32" y="484" width="324" height="90" rx="12" fill="#f6f8fa" stroke="#8c959f" stroke-width="2"/>
 <text x="194.0" y="525.0" font-size="20" font-weight="600" fill="#191919" text-anchor="middle">Scorer (ground truth)</text>
-<text x="194.0" y="551.0" font-size="15" fill="#666666" text-anchor="middle">depth check built; scenarios next</text>
-<rect x="498" y="260" width="160" height="92" rx="12" fill="#f6f8fa" stroke="#8c959f" stroke-width="2" stroke-dasharray="9 6"/>
+<text x="194.0" y="551.0" font-size="15" fill="#666666" text-anchor="middle">gaps, collisions, latency, depth</text>
+<rect x="498" y="260" width="160" height="92" rx="12" fill="#f6f8fa" stroke="#8c959f" stroke-width="2"/>
 <text x="578.0" y="302.0" font-size="20" font-weight="600" fill="#191919" text-anchor="middle">hil_input</text>
 <text x="578.0" y="328.0" font-size="15" fill="#666666" text-anchor="middle">to NV12</text>
 <rect x="708" y="140" width="272" height="92" rx="12" fill="#f6f8fa" stroke="#257de0" stroke-width="3.5"/>
@@ -23,7 +23,7 @@
 <rect x="708" y="380" width="272" height="92" rx="12" fill="#f6f8fa" stroke="#8c959f" stroke-width="2" stroke-dasharray="9 6"/>
 <text x="844.0" y="422.0" font-size="20" font-weight="600" fill="#191919" text-anchor="middle">StereoNet</text>
 <text x="844.0" y="448.0" font-size="15" fill="#666666" text-anchor="middle">dense depth on BPU</text>
-<rect x="1030" y="260" width="146" height="92" rx="12" fill="#f6f8fa" stroke="#257de0" stroke-width="3.5" stroke-dasharray="9 6"/>
+<rect x="1030" y="260" width="146" height="92" rx="12" fill="#f6f8fa" stroke="#257de0" stroke-width="3.5"/>
 <text x="1103.0" y="302.0" font-size="20" font-weight="600" fill="#191919" text-anchor="middle">planner</text>
 <text x="1103.0" y="328.0" font-size="15" fill="#666666" text-anchor="middle">+ safety</text>
 <path d="M194,202 L194,246" fill="none" stroke="#8c959f" stroke-width="2.5" marker-end="url(#a)"/>
@@ -43,5 +43,5 @@
 <text x="206" y="432" font-size="16" fill="#666666" text-anchor="start">depth + odom</text>
 <path d="M844,472 L844,529 L356,529" fill="none" stroke="#8c959f" stroke-width="2.5" marker-end="url(#a)"/>
 <text x="600" y="519" font-size="16" fill="#666666" text-anchor="middle">board depth</text>
-<text x="466" y="586" font-size="15" fill="#666666">Dashed = planned. Ground truth never reaches the board.</text>
+<text x="466" y="586" font-size="15" fill="#666666">Dashed = next stage. Ground truth never reaches the board.</text>
 </svg>

@@ -199,11 +199,11 @@ def hil_architecture(mode):
 
     box(32, 112, 324, 90, 'Webots + SUMO world', 'city / SF, traffic, pedestrians')
     box(32, 246, 324, 100, 'ros_bridge', 'stereo 640x352, 14 Hz, watchdog')
-    box(32, 484, 324, 90, 'Scorer (ground truth)', 'depth check built; scenarios next')
-    box(498, 260, 160, 92, 'hil_input', 'to NV12', built=False)
+    box(32, 484, 324, 90, 'Scorer (ground truth)', 'gaps, collisions, latency, depth')
+    box(498, 260, 160, 92, 'hil_input', 'to NV12')
     box(708, 140, 272, 92, 'stereo_yolo', 'YOLO11m on BPU + distance', hi=True)
     box(708, 380, 272, 92, 'StereoNet', 'dense depth on BPU', built=False)
-    box(1030, 260, 146, 92, 'planner', '+ safety', hi=True, built=False)
+    box(1030, 260, 146, 92, 'planner', '+ safety', hi=True)
 
     edge([(194, 202), (194, 246)])                                   # world -> bridge
     edge([(356, 320), (498, 320)]); text(412, 342, 'stereo'); text(412, 362, 'pair')
@@ -216,13 +216,13 @@ def hil_architecture(mode):
     text(757, 98, 'cmd_drive (Ackermann, 15 Hz)')
     edge([(194, 346), (194, 484)]); text(206, 411, 'ground truth:', 'start'); text(206, 432, 'depth + odom', 'start')
     edge([(844, 472), (844, 529), (356, 529)]); text(600, 519, 'board depth')
-    out.append(f'<text x="466" y="586" font-size="15" fill="{t["ink2"]}">Dashed = planned. Ground truth never reaches the board.</text>')
+    out.append(f'<text x="466" y="586" font-size="15" fill="{t["ink2"]}">Dashed = next stage. Ground truth never reaches the board.</text>')
     out.append('</svg>')
     open(os.path.join(OUT, f'hil_architecture_{mode}.svg'), 'w').write('\n'.join(out))
 
 
 def decision_flow(mode):
-    """Planned planner + safety logic, evaluated every control cycle."""
+    """Planner + safety logic, evaluated on every result and every control cycle."""
     t = THEME[mode]
     W, H = 1000, 760
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" '
@@ -249,18 +249,21 @@ def decision_flow(mode):
 
     rect(24, 'New control cycle (15 Hz)', rx=31)
     steps = [(160, 'E-stop pressed?', 'FULL BRAKE, stay latched'),
-             (282, 'No perception for 0.3 s?', 'BRAKE'),
-             (404, 'Time to collision too short?', 'EMERGENCY BRAKE'),
-             (526, 'Object ahead in my lane?', 'FOLLOW: keep a 2.0 s gap')]
+             (282, 'Perception or speed missing?', 'FAULT: brake until healthy'),
+             (404, 'Must stop for it now?', 'STOP and WAIT'),
+             (526, 'Something to slow for?', 'SLOW gently, or pass with care')]
     edge(270, 86, 270, 112)
     for i, (cy, q, action) in enumerate(steps):
         diamond(cy, q)
         edge(500, cy, 598, cy, 'yes', 548, cy - 10)
         rect(cy - 31, action, x=600, w=360, stroke=t['s2'] if i < 3 else t['s1'])
         edge(270, cy + 46, 270, (steps[i + 1][0] - 46) if i < 3 else 610, 'no', 296, cy + 66)
-    rect(612, 'CRUISE at the set speed (max 30 km/h)', x=60, w=420, stroke=t['s1'])
-    text(24, 712, 'Planned logic for Stage 3. The time-to-collision limit will be tuned in the simulator.', 17, t['ink2'], anchor='start')
-    text(24, 738, 'Already built on the laptop side: no command for 0.5 s gives full brake, even if the board dies.', 17, t['ink2'], anchor='start')
+    rect(612, 'DRIVE up to the set speed', x=60, w=420, stroke=t['s1'])
+    out.append(f'<rect x="600" y="612" width="360" height="62" rx="12" fill="{t["box"]}" stroke="{t["s1"]}" stroke-width="2.5" stroke-dasharray="9 6"/>')
+    text(780, 650, 'FOLLOW: keep a 2.0 s gap', weight=600)
+    text(780, 696, 'next stage', 16, t['ink2'])
+    text(24, 712, 'Speed rises faster on a free road, gently near other road users.', 17, t['ink2'], anchor='start')
+    text(24, 738, 'Safety node and simulator watchdog: no fresh command means brake.', 17, t['ink2'], anchor='start')
     out.append('</svg>')
     open(os.path.join(OUT, f'decision_flow_{mode}.svg'), 'w').write('\n'.join(out))
 
@@ -287,8 +290,8 @@ def ros_graph(mode):
         out.append(f'<text x="{x + w / 2}" y="{y + 32}" font-size="21" font-weight="700" fill="{t["ink"]}" text-anchor="middle">{title}</text>')
         out.append(f'<text x="{x + w / 2}" y="{y + 57}" font-size="16" fill="{t["ink2"]}" text-anchor="middle">{sub}</text>')
 
-    def topic(x, y, w, name, info):
-        out.append(f'<rect x="{x}" y="{y}" width="{w}" height="60" rx="30" fill="{t["bg"]}" stroke="{t["s1"]}" stroke-width="2"/>')
+    def topic(x, y, w, name, info, built=True):
+        out.append(f'<rect x="{x}" y="{y}" width="{w}" height="60" rx="30" fill="{t["bg"]}" stroke="{t["s1"]}" stroke-width="2"{"" if built else " stroke-dasharray=\"9 6\""}/>')
         out.append(f'<text x="{x + w / 2}" y="{y + 26}" font-size="16" font-family="{mono}" fill="{t["ink"]}" text-anchor="middle">{name}</text>')
         out.append(f'<text x="{x + w / 2}" y="{y + 47}" font-size="15" fill="{t["ink2"]}" text-anchor="middle">{info}</text>')
 
@@ -301,26 +304,26 @@ def ros_graph(mode):
     # laptop
     node(40, 56, 260, 'ros_bridge', 'Webots ego car + watchdog')
     topic(348, 63, 254, '/hil/ground_truth/*', 'depth + odom, 14 Hz')
-    node(650, 56, 310, 'scorer', 'depth built; scenarios next')
+    node(650, 56, 310, 'scorer', 'gaps, collisions, latency')
     edge([(300, 93), (348, 93)]); edge([(602, 93), (650, 93)])
     topic(40, 168, 460, '/hil/stereo/{left,right}/image_raw', 'Image bgr8 640x352, 14 Hz (+ camera_info)')
     edge([(170, 130), (170, 168)])
     # board
-    node(70, 316, 320, 'hil_input', 'pair to NV12 stereo', built=False)
+    node(70, 316, 320, 'hil_input', 'pair to NV12 stereo')
     edge([(230, 228), (230, 316)])
     topic(40, 420, 380, '/image_combine_raw', 'Image nv12, left over right, 14 Hz')
     edge([(230, 390), (230, 420)])
     node(70, 524, 320, 'stereo_yolo', 'YOLO11m BPU + box distance', hi=True)
     node(440, 524, 300, 'StereoNet', 'BPU dense depth', built=False)
     edge([(230, 480), (230, 524)]); edge([(420, 450), (590, 450), (590, 524)])
-    topic(70, 628, 320, '/stereo_yolo/detections', '10 Hz+, also to the web viewer')
-    topic(440, 628, 300, 'StereoNet depth', 'Image depth, 10 Hz+')
+    topic(70, 628, 320, '/stereo_yolo/detections', 'about 10 Hz, also to the web viewer')
+    topic(440, 628, 300, 'StereoNet depth', 'Image depth (next stage)', built=False)
     edge([(230, 598), (230, 628)]); edge([(590, 598), (590, 628)])
     edge([(740, 658), (860, 658), (860, 130)])
-    node(40, 740, 290, 'planner', 'nearest object, ACC + brake', built=False, hi=True)
+    node(40, 740, 290, 'planner', 'state machine, speed + brake', hi=True)
     edge([(170, 688), (170, 740)]); edge([(590, 688), (590, 714), (290, 714), (290, 740)])
     topic(380, 747, 250, '/hil/planner/cmd', 'Ackermann, 15 Hz')
-    node(680, 740, 280, 'safety', 'e-stop latch, limits', built=False, hi=True)
+    node(680, 740, 280, 'safety', 'e-stop latch, limits', hi=True)
     edge([(330, 777), (380, 777)]); edge([(630, 777), (680, 777)])
     topic(750, 866, 220, '/hil/estop', 'Bool, latched')
     edge([(860, 866), (860, 814)])
@@ -332,7 +335,7 @@ def ros_graph(mode):
     out.append(f'<rect x="30" y="{ly - 18}" width="34" height="22" rx="6" fill="{t["box"]}" stroke="{t["edge"]}" stroke-width="2"/>')
     out.append(f'<text x="72" y="{ly}" font-size="16" fill="{t["ink2"]}">built</text>')
     out.append(f'<rect x="130" y="{ly - 18}" width="34" height="22" rx="6" fill="{t["box"]}" stroke="{t["edge"]}" stroke-width="2" stroke-dasharray="7 5"/>')
-    out.append(f'<text x="172" y="{ly}" font-size="16" fill="{t["ink2"]}">planned (Stage 3)</text>')
+    out.append(f'<text x="172" y="{ly}" font-size="16" fill="{t["ink2"]}">next stage</text>')
     out.append(f'<rect x="330" y="{ly - 18}" width="34" height="22" rx="11" fill="{t["bg"]}" stroke="{t["s1"]}" stroke-width="2"/>')
     out.append(f'<text x="372" y="{ly}" font-size="16" fill="{t["ink2"]}">topic: name, type, rate</text>')
     out.append(f'<rect x="590" y="{ly - 18}" width="34" height="22" rx="6" fill="{t["box"]}" stroke="{t["hi"]}" stroke-width="3"/>')

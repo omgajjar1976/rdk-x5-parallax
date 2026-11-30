@@ -1,4 +1,4 @@
-# Problems found in the stock D-Robotics stack (candidates for upstream issues / PRs)
+# Notes on the stock D-Robotics stack: upstream pull requests, issues and suggestions
 
 Board: RDK X5 4 GB, RDK OS 3.5.0, tros-humble 2.5.2, mipi_cam from tros-humble, hobot-sp-samples on the image,
 camera: RDK Stereo Camera GS130W. Found 2026-11-25/26. Each entry: what, evidence, suggested fix, status.
@@ -70,15 +70,6 @@ camera: RDK Stereo Camera GS130W. Found 2026-11-25/26. Each entry: what, evidenc
   `init X5_RDK's mipi host and gpio failure:` followed by unreadable bytes, and dies with
   `could not create publisher: rcl node's context is invalid`. The first launch keeps running.
 
-## 7. hobot_shm env is required to receive the 4 MB stereo frames; failure is silent
-- Evidence: a Python subscriber started outside the launch (no `FASTRTPS_DEFAULT_PROFILES_FILE`
-  /`RMW_FASTRTPS_USE_QOS_FROM_XML`), or a BEST_EFFORT one, received no `/image_combine_raw` frames and no error.
-- Fix: document in mipi_cam README; warn on QoS/transport mismatch.
-
-## 8. Websocket viewer floods "cache image num > 100" when no AI messages match
-- Evidence: `websocket_only_show_image False` before the AI publisher matches: two WARN lines per frame.
-- Fix: rate-limit the warning.
-
 ## 9. GS130W docs / board docs inconsistencies
 - RDK X5 standard board has no IO voltage selector (docs "None.") but some notes imply one; GS130W FFC
   orientation (camera side contacts away from PCB, board side toward Ethernet) is only in accessory docs,
@@ -95,8 +86,3 @@ camera: RDK Stereo Camera GS130W. Found 2026-11-25/26. Each entry: what, evidenc
 - `rdkos_info` without sudo prints "Permission denied" for cpufreq lines.
 - Python small-op overhead on loaded A55 cores: `matchTemplate` 15x15 vs 15x275 ~1.3 ms, `ndarray.std` on
   225 px ~0.7 ms (load ~4.7 with camera + jpeg + websocket + node).
-
-## Our own limits (for the README, not upstream)
-- Transparent objects: background through the object gives wrong/low NCC; mitigated with more patches + NCC 0.75.
-- Python pipeline ~5-7 fps with YOLO11m (yolo ~73 ms incl. pre/post, stereo ~80 ms for one box under load);
-  next step a C++ node on hobot zero-copy (hbmem) messages.

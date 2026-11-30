@@ -1,4 +1,4 @@
-"""The driving state machine (notes: docs/stage2/ARCHITECTURE.md), one check per transition.   python3 tests/test_fsm.py [-v]
+"""The driving state machine (notes: docs/architecture.md), one check per transition.   python3 tests/test_fsm.py [-v]
 States: DRIVE, SLOW, STOP_WAIT, FAULT (the e-stop is the safety node's, above all of them)."""
 import os
 import random

@@ -1,14 +1,16 @@
 # Parallax roadmap
 
-| Status | Dates | Milestone | Done when |
-|---|---|---|---|
-| ✅ | Nov 24–26 | **Stage 1:** flash, GS130W bring-up, YOLO11m on the BPU + per-box stereo distance | +1.5 % at 60 cm; repo, Discord post, showcase PR #20 |
-| ✅ | Nov 25 | HIL base: Webots + SUMO worlds, ros_bridge, Humble↔Jazzy check, pixel-exact depth ground truth, `check_depth.py` | Self-test 9/9 in both worlds; bridge test PASS |
-| ✅ | Nov 26 | Upstream: 2 PRs (`x5-hobot-sp-samples` #21, #22), 1 issue (`hobot_mipi_cam` #115) | Opened |
-| ✅ | Nov 26 | **Stage 2:** proposal, architecture, engineering plan, roadmap | This document set |
-| ⬜ | Nov 27–Dec 2 | `hil_input`; stereo_yolo on sim frames; Ethernet link; StereoNet input test; first scored depth run | Depth report per range bin (T1) |
-| ⬜ | **Dec 3** | **Mid-Point Showcase** (14:00 UTC) | Board perceives the sim, depth scored live |
-| ⬜ | Dec 3–6 | Planner (nearest object in lane, ACC, emergency brake) + safety node | Car stops for the zebra-crossing pedestrians |
-| ⬜ | Dec 6–9 | Performance: C++ port / zero-copy, StereoNet + YOLO concurrently | T3, T4, T7 |
-| ⬜ | Dec 9–11 | Scenario runs ×10 (crossing, cut-in, following); real-world table at 1.2 / 1.8 / 2.4 m | T2, T5, T6 |
-| ⬜ | Dec 12–15 | Final 72 h: benchmark table, 3–7 min demo video, Quick Start, final post and PR | Stage 3 package submitted |
+| Status | Milestone | Result |
+|---|---|---|
+| ✅ | **Stage 1:** board bring-up, GS130W, YOLO11m on the BPU with a stereo distance per box | +1.5 % at 60 cm against a tape measure |
+| ✅ | Hardware-in-the-loop base: Webots + SUMO worlds, bridge, pixel-aligned ground truth | Depth checker with built-in self-test |
+| ✅ | **Stage 2:** proposal, architecture, engineering plan | Showcase pull request merged |
+| ✅ | Closed loop on the board: input node, planner state machine, safety node | The RDK X5 drives the simulated car; emergency-stop and camera-loss tests pass |
+| ✅ | Board pipeline speed-up | Perception 171 → 88 ms per result |
+| ✅ | Scenario tools: scripted drives, repeatable random traffic, scoring from true positions | In `sim/scenarios/` |
+| ✅ | Open code, simulator worlds and quick start | This repository |
+| ✅ | Community contributions | 3 pull requests and 2 issues in D-Robotics repositories |
+| ⬜ | Longer board runs and two concurrent workloads | |
+| ⬜ | Real-camera distance table at longer range | |
+| ⬜ | Demo video and final submission | |
+| ⬜ | **Next stage:** 2.0 s following gap, steering on curves, StereoNet in the live loop | |

@@ -13,31 +13,34 @@
 <path d="M270,206 L270,236" stroke="#8c959f" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
 <text x="296" y="226" font-size="16" font-weight="400" fill="#666666" text-anchor="middle">no</text>
 <path d="M270,236 L500,282 L270,328 L40,282 z" fill="#f6f8fa" stroke="#257de0" stroke-width="2.5"/>
-<text x="270" y="289" font-size="18" font-weight="600" fill="#191919" text-anchor="middle">No perception for 0.3 s?</text>
+<text x="270" y="289" font-size="18" font-weight="600" fill="#191919" text-anchor="middle">Perception or speed missing?</text>
 <path d="M500,282 L598,282" stroke="#8c959f" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
 <text x="548" y="272" font-size="16" font-weight="400" fill="#666666" text-anchor="middle">yes</text>
 <rect x="600" y="251" width="360" height="62" rx="12" fill="#f6f8fa" stroke="#f47230" stroke-width="2.5"/>
-<text x="780.0" y="289" font-size="19" font-weight="600" fill="#191919" text-anchor="middle">BRAKE</text>
+<text x="780.0" y="289" font-size="19" font-weight="600" fill="#191919" text-anchor="middle">FAULT: brake until healthy</text>
 <path d="M270,328 L270,358" stroke="#8c959f" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
 <text x="296" y="348" font-size="16" font-weight="400" fill="#666666" text-anchor="middle">no</text>
 <path d="M270,358 L500,404 L270,450 L40,404 z" fill="#f6f8fa" stroke="#257de0" stroke-width="2.5"/>
-<text x="270" y="411" font-size="18" font-weight="600" fill="#191919" text-anchor="middle">Time to collision too short?</text>
+<text x="270" y="411" font-size="18" font-weight="600" fill="#191919" text-anchor="middle">Must stop for it now?</text>
 <path d="M500,404 L598,404" stroke="#8c959f" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
 <text x="548" y="394" font-size="16" font-weight="400" fill="#666666" text-anchor="middle">yes</text>
 <rect x="600" y="373" width="360" height="62" rx="12" fill="#f6f8fa" stroke="#f47230" stroke-width="2.5"/>
-<text x="780.0" y="411" font-size="19" font-weight="600" fill="#191919" text-anchor="middle">EMERGENCY BRAKE</text>
+<text x="780.0" y="411" font-size="19" font-weight="600" fill="#191919" text-anchor="middle">STOP and WAIT</text>
 <path d="M270,450 L270,480" stroke="#8c959f" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
 <text x="296" y="470" font-size="16" font-weight="400" fill="#666666" text-anchor="middle">no</text>
 <path d="M270,480 L500,526 L270,572 L40,526 z" fill="#f6f8fa" stroke="#257de0" stroke-width="2.5"/>
-<text x="270" y="533" font-size="18" font-weight="600" fill="#191919" text-anchor="middle">Object ahead in my lane?</text>
+<text x="270" y="533" font-size="18" font-weight="600" fill="#191919" text-anchor="middle">Something to slow for?</text>
 <path d="M500,526 L598,526" stroke="#8c959f" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
 <text x="548" y="516" font-size="16" font-weight="400" fill="#666666" text-anchor="middle">yes</text>
 <rect x="600" y="495" width="360" height="62" rx="12" fill="#f6f8fa" stroke="#257de0" stroke-width="2.5"/>
-<text x="780.0" y="533" font-size="19" font-weight="600" fill="#191919" text-anchor="middle">FOLLOW: keep a 2.0 s gap</text>
+<text x="780.0" y="533" font-size="19" font-weight="600" fill="#191919" text-anchor="middle">SLOW gently, or pass with care</text>
 <path d="M270,572 L270,610" stroke="#8c959f" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
 <text x="296" y="592" font-size="16" font-weight="400" fill="#666666" text-anchor="middle">no</text>
 <rect x="60" y="612" width="420" height="62" rx="12" fill="#f6f8fa" stroke="#257de0" stroke-width="2.5"/>
-<text x="270.0" y="650" font-size="19" font-weight="600" fill="#191919" text-anchor="middle">CRUISE at the set speed (max 30 km/h)</text>
-<text x="24" y="712" font-size="17" font-weight="400" fill="#666666" text-anchor="start">Planned logic for Stage 3. The time-to-collision limit will be tuned in the simulator.</text>
-<text x="24" y="738" font-size="17" font-weight="400" fill="#666666" text-anchor="start">Already built on the laptop side: no command for 0.5 s gives full brake, even if the board dies.</text>
+<text x="270.0" y="650" font-size="19" font-weight="600" fill="#191919" text-anchor="middle">DRIVE up to the set speed</text>
+<rect x="600" y="612" width="360" height="62" rx="12" fill="#f6f8fa" stroke="#257de0" stroke-width="2.5" stroke-dasharray="9 6"/>
+<text x="780" y="650" font-size="19" font-weight="600" fill="#191919" text-anchor="middle">FOLLOW: keep a 2.0 s gap</text>
+<text x="780" y="696" font-size="16" font-weight="400" fill="#666666" text-anchor="middle">next stage</text>
+<text x="24" y="712" font-size="17" font-weight="400" fill="#666666" text-anchor="start">Speed rises faster on a free road, gently near other road users.</text>
+<text x="24" y="738" font-size="17" font-weight="400" fill="#666666" text-anchor="start">Safety node and simulator watchdog: no fresh command means brake.</text>
 </svg>

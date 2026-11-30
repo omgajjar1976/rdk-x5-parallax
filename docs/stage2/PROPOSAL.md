@@ -1,5 +1,7 @@
 # Parallax: Stage 2 proposal. Stereo HIL, an RDK X5 that drives a simulated car and is scored against ground truth
 
+> The Stage 2 proposal as submitted. For what is built today and how to run it, see the [README](../../README.md).
+
 ## The demo, in one scene
 
 The simulated car drives towards a zebra crossing at 20 km/h. A pedestrian steps onto the road. The RDK X5 sees the

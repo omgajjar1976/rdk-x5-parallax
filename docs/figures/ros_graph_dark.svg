@@ -13,14 +13,14 @@
 <text x="475.0" y="110" font-size="15" fill="#9c9c9c" text-anchor="middle">depth + odom, 14 Hz</text>
 <rect x="650" y="56" width="310" height="74" rx="12" fill="#161b22" stroke="#6e7681" stroke-width="2"/>
 <text x="805.0" y="88" font-size="21" font-weight="700" fill="#efefef" text-anchor="middle">scorer</text>
-<text x="805.0" y="113" font-size="16" fill="#9c9c9c" text-anchor="middle">depth built; scenarios next</text>
+<text x="805.0" y="113" font-size="16" fill="#9c9c9c" text-anchor="middle">gaps, collisions, latency</text>
 <path d="M300,93 L348,93" fill="none" stroke="#6e7681" stroke-width="2.2" marker-end="url(#a)"/>
 <path d="M602,93 L650,93" fill="none" stroke="#6e7681" stroke-width="2.2" marker-end="url(#a)"/>
 <rect x="40" y="168" width="460" height="60" rx="30" fill="#0d1117" stroke="#338ced" stroke-width="2"/>
 <text x="270.0" y="194" font-size="16" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" fill="#efefef" text-anchor="middle">/hil/stereo/{left,right}/image_raw</text>
 <text x="270.0" y="215" font-size="15" fill="#9c9c9c" text-anchor="middle">Image bgr8 640x352, 14 Hz (+ camera_info)</text>
 <path d="M170,130 L170,168" fill="none" stroke="#6e7681" stroke-width="2.2" marker-end="url(#a)"/>
-<rect x="70" y="316" width="320" height="74" rx="12" fill="#161b22" stroke="#6e7681" stroke-width="2" stroke-dasharray="9 6"/>
+<rect x="70" y="316" width="320" height="74" rx="12" fill="#161b22" stroke="#6e7681" stroke-width="2"/>
 <text x="230.0" y="348" font-size="21" font-weight="700" fill="#efefef" text-anchor="middle">hil_input</text>
 <text x="230.0" y="373" font-size="16" fill="#9c9c9c" text-anchor="middle">pair to NV12 stereo</text>
 <path d="M230,228 L230,316" fill="none" stroke="#6e7681" stroke-width="2.2" marker-end="url(#a)"/>
@@ -38,22 +38,22 @@
 <path d="M420,450 L590,450 L590,524" fill="none" stroke="#6e7681" stroke-width="2.2" marker-end="url(#a)"/>
 <rect x="70" y="628" width="320" height="60" rx="30" fill="#0d1117" stroke="#338ced" stroke-width="2"/>
 <text x="230.0" y="654" font-size="16" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" fill="#efefef" text-anchor="middle">/stereo_yolo/detections</text>
-<text x="230.0" y="675" font-size="15" fill="#9c9c9c" text-anchor="middle">10 Hz+, also to the web viewer</text>
-<rect x="440" y="628" width="300" height="60" rx="30" fill="#0d1117" stroke="#338ced" stroke-width="2"/>
+<text x="230.0" y="675" font-size="15" fill="#9c9c9c" text-anchor="middle">about 10 Hz, also to the web viewer</text>
+<rect x="440" y="628" width="300" height="60" rx="30" fill="#0d1117" stroke="#338ced" stroke-width="2" stroke-dasharray="9 6"/>
 <text x="590.0" y="654" font-size="16" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" fill="#efefef" text-anchor="middle">StereoNet depth</text>
-<text x="590.0" y="675" font-size="15" fill="#9c9c9c" text-anchor="middle">Image depth, 10 Hz+</text>
+<text x="590.0" y="675" font-size="15" fill="#9c9c9c" text-anchor="middle">Image depth (next stage)</text>
 <path d="M230,598 L230,628" fill="none" stroke="#6e7681" stroke-width="2.2" marker-end="url(#a)"/>
 <path d="M590,598 L590,628" fill="none" stroke="#6e7681" stroke-width="2.2" marker-end="url(#a)"/>
 <path d="M740,658 L860,658 L860,130" fill="none" stroke="#6e7681" stroke-width="2.2" marker-end="url(#a)"/>
-<rect x="40" y="740" width="290" height="74" rx="12" fill="#161b22" stroke="#338ced" stroke-width="3" stroke-dasharray="9 6"/>
+<rect x="40" y="740" width="290" height="74" rx="12" fill="#161b22" stroke="#338ced" stroke-width="3"/>
 <text x="185.0" y="772" font-size="21" font-weight="700" fill="#efefef" text-anchor="middle">planner</text>
-<text x="185.0" y="797" font-size="16" fill="#9c9c9c" text-anchor="middle">nearest object, ACC + brake</text>
+<text x="185.0" y="797" font-size="16" fill="#9c9c9c" text-anchor="middle">state machine, speed + brake</text>
 <path d="M170,688 L170,740" fill="none" stroke="#6e7681" stroke-width="2.2" marker-end="url(#a)"/>
 <path d="M590,688 L590,714 L290,714 L290,740" fill="none" stroke="#6e7681" stroke-width="2.2" marker-end="url(#a)"/>
 <rect x="380" y="747" width="250" height="60" rx="30" fill="#0d1117" stroke="#338ced" stroke-width="2"/>
 <text x="505.0" y="773" font-size="16" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" fill="#efefef" text-anchor="middle">/hil/planner/cmd</text>
 <text x="505.0" y="794" font-size="15" fill="#9c9c9c" text-anchor="middle">Ackermann, 15 Hz</text>
-<rect x="680" y="740" width="280" height="74" rx="12" fill="#161b22" stroke="#338ced" stroke-width="3" stroke-dasharray="9 6"/>
+<rect x="680" y="740" width="280" height="74" rx="12" fill="#161b22" stroke="#338ced" stroke-width="3"/>
 <text x="820.0" y="772" font-size="21" font-weight="700" fill="#efefef" text-anchor="middle">safety</text>
 <text x="820.0" y="797" font-size="16" fill="#9c9c9c" text-anchor="middle">e-stop latch, limits</text>
 <path d="M330,777 L380,777" fill="none" stroke="#6e7681" stroke-width="2.2" marker-end="url(#a)"/>
@@ -70,7 +70,7 @@
 <rect x="30" y="1030" width="34" height="22" rx="6" fill="#161b22" stroke="#6e7681" stroke-width="2"/>
 <text x="72" y="1048" font-size="16" fill="#9c9c9c">built</text>
 <rect x="130" y="1030" width="34" height="22" rx="6" fill="#161b22" stroke="#6e7681" stroke-width="2" stroke-dasharray="7 5"/>
-<text x="172" y="1048" font-size="16" fill="#9c9c9c">planned (Stage 3)</text>
+<text x="172" y="1048" font-size="16" fill="#9c9c9c">next stage</text>
 <rect x="330" y="1030" width="34" height="22" rx="11" fill="#0d1117" stroke="#338ced" stroke-width="2"/>
 <text x="372" y="1048" font-size="16" fill="#9c9c9c">topic: name, type, rate</text>
 <rect x="590" y="1030" width="34" height="22" rx="6" fill="#161b22" stroke="#338ced" stroke-width="3"/>
