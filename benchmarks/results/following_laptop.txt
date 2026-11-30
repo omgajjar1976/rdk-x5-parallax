@@ -45,3 +45,22 @@ window span q size | PARKED read as moving (>1.5 m/s): share, longest stretch | 
    3s 2.25  15 box  | parked:   0.4 %  longest 0.33 s | moving:  88.6 %  first  2.1 | median estimate 2.54
 
 19 drives up to a PARKED car: results with a vehicle in the lane 6115, marked as moving 6 (0.10 %), in 1 drives
+
+== long following run: lead 12.6 km/h, 10 s settling + 62.8 s scored (straight, bends and short road joins; stops before the signalled intersection)
+1130_191900_city_laptop: lead 12.6 km/h for 72.8 s | scored 62.8 s: time gap median 2.09 s (p5 1.80, p95 2.83), inside 1.6-2.4 s 81 % | full brakes while the lead drove 9 | closest gap 2.91 m | ends 2.91 m behind, speed 0.00 m/s | collisions while moving: 0
+1130_192042_city_laptop: lead 12.6 km/h for 72.8 s | scored 62.8 s: time gap median 2.07 s (p5 1.81, p95 3.26), inside 1.6-2.4 s 81 % | full brakes while the lead drove 7 | closest gap 2.81 m | ends 2.91 m behind, speed 0.00 m/s | collisions while moving: 0
+1130_192224_city_laptop: lead 12.6 km/h for 72.8 s | scored 62.8 s: time gap median 2.10 s (p5 1.79, p95 2.86), inside 1.6-2.4 s 80 % | full brakes while the lead drove 9 | closest gap 3.21 m | ends 3.21 m behind, speed 0.00 m/s | collisions while moving: 0
+
+== empty road up to the signalled intersection, 3 drives (it starts about 291 m along the route; front bumper = rear axle + 3.85 m)
+1130_191513_city_laptop: drove to route 280 of 548 m | lane carried over: never | full stops (route m, reason): [(276, 'no lane')]
+1130_191624_city_laptop: drove to route 280 of 548 m | lane carried over: never | full stops (route m, reason): [(276, 'no lane')]
+1130_191736_city_laptop: drove to route 277 of 548 m | lane carried over: never | full stops (route m, reason): [(271, 'brake'), (272, 'brake hold'), (275, 'no lane'), (276, 'brake')]
+1130_191513_city_laptop: travelled to route point 284 of 550 m | ends at x 47.6 y -58.9
+  rear  axle/end offset: median 0.06 m | p95 0.13 | max 0.45 | wheels over a line (offset > 1.62 m): 0.0 % of moving frames
+  front axle/end offset: median 0.09 m | p95 0.20 | max 0.93 | wheels over a line (offset > 1.62 m): 0.0 % of moving frames
+1130_191624_city_laptop: travelled to route point 284 of 550 m | ends at x 47.6 y -58.8
+  rear  axle/end offset: median 0.06 m | p95 0.13 | max 0.46 | wheels over a line (offset > 1.62 m): 0.0 % of moving frames
+  front axle/end offset: median 0.09 m | p95 0.20 | max 0.95 | wheels over a line (offset > 1.62 m): 0.0 % of moving frames
+1130_191736_city_laptop: travelled to route point 281 of 550 m | ends at x 47.8 y -61.9
+  rear  axle/end offset: median 0.05 m | p95 0.11 | max 0.18 | wheels over a line (offset > 1.62 m): 0.0 % of moving frames
+  front axle/end offset: median 0.09 m | p95 0.20 | max 0.26 | wheels over a line (offset > 1.62 m): 0.0 % of moving frames

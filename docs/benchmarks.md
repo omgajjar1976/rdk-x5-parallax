@@ -208,7 +208,16 @@ The **emergency brake is unchanged**: it treats every vehicle as if it stood. Fo
   0.6 m clear of it, so the gap is longer than the target.
 - **18 km/h:** the car's cruise limit is 20 km/h, so after the start it closes at only about 0.5 m/s and is still
   catching up when this 137 m test road ends.
-- **T6 is not scored yet:** it asks for 60 s after 10 s of settling, which needs a longer road. These runs scored 11 – 28 s.
+- **Long run, 3 drives at 12.6 km/h** (10 s settling, then **62.8 s scored**, about 270 m with bends): time gap median
+  **2.07 – 2.10 s**, inside 1.6 – 2.4 s **80 – 81 %** of the time (95th percentile 2.8 – 3.3 s), 7 – 9 full brakes per
+  drive, closest 2.8 m, no collision. The median is inside target T6's band; the gap is not inside it all the time. T6
+  also names a SUMO lead car; these drives use the scripted lead car.
+
+### Current road scope
+
+The route can be extended to a 548 m lap, but the car's scope ends before the signalled four-way intersection about
+291 m along it: the painted lines stop there, and **crossing traffic and traffic lights are not handled**. On an empty
+road it stops short of the intersection (3 of 3 drives, no collision) because it no longer sees a lane.
 
 ## Simulator link
 
