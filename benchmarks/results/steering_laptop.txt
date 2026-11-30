@@ -1,0 +1,48 @@
+Steering on the first bend, laptop stand-in (Webots + the board's nodes; detection model run on the PC), 30 November 2026
+
+== lane detector on 547 recorded straight-road frames, against the road map
+547 frames | no lane found: 10 (1.8 %) | tracker time on this laptop: median 0.6 ms, p95 0.6 ms
+  centre error  8 m ahead: median 0.084 m | p95 0.094 m | worst 0.287 m | mean (bias) +0.080 m | frames 535
+  centre error 12 m ahead: median 0.053 m | p95 0.088 m | worst 0.397 m | mean (bias) +0.052 m | frames 475
+  centre error 18 m ahead: median 0.071 m | p95 0.190 m | worst 0.554 m | mean (bias) +0.071 m | frames 344
+
+== bend, 5 drives (offsets from the true lane centre; brake starts checked against ground truth)
+1130_180403_city_laptop: travelled to route point 135 of 137 m | ends at x -70.0 y -107.3
+  rear  axle/end offset: median 0.06 m | p95 0.10 | max 0.16 | wheels over a line (offset > 1.62 m): 0.0 % of moving frames
+  front axle/end offset: median 0.09 m | p95 0.20 | max 0.21 | wheels over a line (offset > 1.62 m): 0.0 % of moving frames
+1130_180439_city_laptop: travelled to route point 135 of 137 m | ends at x -70.2 y -107.3
+  rear  axle/end offset: median 0.06 m | p95 0.11 | max 0.16 | wheels over a line (offset > 1.62 m): 0.0 % of moving frames
+  front axle/end offset: median 0.09 m | p95 0.20 | max 0.21 | wheels over a line (offset > 1.62 m): 0.0 % of moving frames
+1130_180516_city_laptop: travelled to route point 135 of 137 m | ends at x -70.2 y -107.3
+  rear  axle/end offset: median 0.06 m | p95 0.10 | max 0.16 | wheels over a line (offset > 1.62 m): 0.0 % of moving frames
+  front axle/end offset: median 0.09 m | p95 0.20 | max 0.21 | wheels over a line (offset > 1.62 m): 0.0 % of moving frames
+1130_180553_city_laptop: travelled to route point 135 of 137 m | ends at x -70.2 y -107.3
+  rear  axle/end offset: median 0.06 m | p95 0.10 | max 0.16 | wheels over a line (offset > 1.62 m): 0.0 % of moving frames
+  front axle/end offset: median 0.09 m | p95 0.20 | max 0.21 | wheels over a line (offset > 1.62 m): 0.0 % of moving frames
+1130_180629_city_laptop: travelled to route point 135 of 137 m | ends at x -70.2 y -107.3
+  rear  axle/end offset: median 0.06 m | p95 0.11 | max 0.16 | wheels over a line (offset > 1.62 m): 0.0 % of moving frames
+  front axle/end offset: median 0.09 m | p95 0.20 | max 0.21 | wheels over a line (offset > 1.62 m): 0.0 % of moving frames
+1130_180403_city_laptop | 0 brake starts: -
+1130_180439_city_laptop | 0 brake starts: -
+1130_180516_city_laptop | 0 brake starts: -
+1130_180553_city_laptop | 0 brake starts: -
+1130_180629_city_laptop | 0 brake starts: -
+
+== car parked in our lane on the bend, 3 drives
+ collisions while moving: 0
+   parked car at route 100.0 m; we ended at 91.5 m moving 0.00 m/s -> bumper gap along the lane 3.61 m | top speed 5.6 m/s | full-stop reasons: ['brake', 'brake hold']
+ collisions while moving: 0
+   parked car at route 100.0 m; we ended at 91.6 m moving 0.00 m/s -> bumper gap along the lane 3.51 m | top speed 5.6 m/s | full-stop reasons: ['brake', 'brake hold']
+ collisions while moving: 0
+   parked car at route 100.0 m; we ended at 91.4 m moving 0.00 m/s -> bumper gap along the lane 3.71 m | top speed 5.6 m/s | full-stop reasons: ['brake', 'brake hold']
+
+== straight scene (crossing person, parked car) with steering on, 3 drives
+1130_180923_city_laptop    PASS                   person min 8.03 | vehicle min 3.73 | full brakes 1 | hardest 4.02 | ends 3.72 m
+  rear  axle/end offset: median 0.08 m | p95 0.11 | max 0.11 | wheels over a line (offset > 1.62 m): 0.0 % of moving frames
+  front axle/end offset: median 0.08 m | p95 0.12 | max 0.13 | wheels over a line (offset > 1.62 m): 0.0 % of moving frames
+1130_181003_city_laptop    PASS                   person min 8.31 | vehicle min 3.63 | full brakes 1 | hardest 4.0 | ends 3.61 m
+  rear  axle/end offset: median 0.08 m | p95 0.10 | max 0.11 | wheels over a line (offset > 1.62 m): 0.0 % of moving frames
+  front axle/end offset: median 0.08 m | p95 0.13 | max 0.13 | wheels over a line (offset > 1.62 m): 0.0 % of moving frames
+1130_181043_city_laptop    PASS                   person min 8.18 | vehicle min 3.6 | full brakes 1 | hardest 4.0 | ends 3.57 m
+  rear  axle/end offset: median 0.07 m | p95 0.10 | max 0.10 | wheels over a line (offset > 1.62 m): 0.0 % of moving frames
+  front axle/end offset: median 0.07 m | p95 0.13 | max 0.13 | wheels over a line (offset > 1.62 m): 0.0 % of moving frames

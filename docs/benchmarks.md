@@ -161,6 +161,29 @@ Calibration used 50 general photos from COCO128, none of the test frames. The co
 that built the board's own model; float-to-int8 cosine similarity of the six outputs was 0.993 to 0.9999. To drive with
 it: `MODEL=/path/on/board/yolo11m_bayese_640x384_nv12.bin sim/scenarios/drive_test.sh`.
 
+## Steering: lane following
+
+[`src/lane_geom.py`](../src/lane_geom.py) finds the painted lines in a top view of the road ahead (flat road, known camera
+height), fits the lane as a curve and steers with pure pursuit. No second model is needed. While steering, the planner
+judges "in our lane" along that curve. If the lane is missing for more than 1 s the car brakes.
+Steering is off by default (`STEER=true`, or `steer:=true` and `lane_cam_height:=1.70` in the launch file).
+
+These figures come from the **PC stand-in**, not the RDK X5; the board run is still to be done
+([raw](../benchmarks/results/steering_laptop.txt)). Bend: about 40 m radius, cruise 20 km/h.
+
+| Test | Result |
+|---|---|
+| Lane found on 547 recorded straight-road frames | 537 (98.2 %) |
+| Lane centre error 8 m ahead, median / p95 | 0.08 / 0.09 m |
+| Straight, junction and bend, 5 drives: rear-axle offset, median / max | 0.06 / 0.16 m |
+| Wheels over a lane line | 0 % of moving frames |
+| False brake starts on the bend (cars in the next lane), 5 drives | 0 |
+| Car parked in our lane on the bend, 3 drives: stopped behind it at | 3.5 – 3.7 m, no collision |
+| Straight scene with a crossing person and parked car, 3 drives | 3 passed |
+
+**Why the lane check must follow the bend.** At 15 m round a 40 m left bend, a straight-ahead corridor misses a car in
+our own lane and counts a car in the next lane as in the way ([test](../tests/test_lane_corridor.py)).
+
 ## Simulator link
 
 | Measure | USB (USB 2.0 device) | Gigabit Ethernet |

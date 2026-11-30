@@ -13,6 +13,8 @@ PARK_Y = float(os.environ.get('HIL_PARK_Y') or END_Y)     # where the car waits 
 # moving, merges INTO it. Park in the ego lane at the end of the straight instead (a fixed obstacle).
 CUTIN = os.environ.get('HIL_CUTIN', '1') == '1'
 AWAY = os.environ.get('HIL_CUTIN') == 'away'   # empty-road test: take the scripted car off the road altogether
+# HIL_PARK_AT=x,y,yaw: park it anywhere instead (bend tests: a standing car in our lane round the bend)
+PARK_AT = [float(v) for v in os.environ.get('HIL_PARK_AT', '').split(',') if v]
 
 # HIL_CUTIN=lead: car following test. It waits HIL_LEAD_GAP_M (bumper gap) ahead in the ego lane, drives off at
 # HIL_LEAD_KMH once the ego has moved, and stops dead at END_Y (harsher than any braking).
@@ -37,6 +39,10 @@ ego = sup.getFromDef('WEBOTS_VEHICLE0') if LEAD or SIDE_BY_SIDE else None
 ci_t0 = ci_y0 = merge_t0 = None
 ego_start = lead_start = lead_from = None
 while sup.step(dt) != -1:
+    if PARK_AT:
+        tr.setSFVec3f([PARK_AT[0], PARK_AT[1], 0.4])
+        rot.setSFRotation([0, 0, 1, PARK_AT[2]])
+        continue
     if SIDE_BY_SIDE:
         ey, t = ego.getPosition()[1], sup.getTime()
         if ego_start is None:
