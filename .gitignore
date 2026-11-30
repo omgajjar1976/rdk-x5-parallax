@@ -11,3 +11,4 @@ sim/standin/ros_ws/build/
 sim/standin/ros_ws/install/
 sim/standin/ros_ws/log/
 *.pt
+src/native/*.so*

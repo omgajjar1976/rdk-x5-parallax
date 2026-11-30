@@ -8,4 +8,6 @@ HOST=${1:-rdk} DIR=${2:-parallax}
 tmp=$(mktemp -d); git archive HEAD src launch config tests tools LICENSE | tar -x -C "$tmp"
 git log --format='%h %s' > "$tmp/.revisions"
 rsync -a --delete "$tmp/" "$HOST:~/$DIR/"
-rm -rf "$tmp"; echo "deployed $(git log -1 --format=%h) to $HOST:~/$DIR"
+rm -rf "$tmp"
+ssh "$HOST" "~/$DIR/tools/build_native.sh" || echo "C++ stereo not built: the Python version will be used"
+echo "deployed $(git log -1 --format=%h) to $HOST:~/$DIR"

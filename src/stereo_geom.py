@@ -1,4 +1,7 @@
 """Pure helpers (no ROS, no BPU) so they can be tested on any machine."""
+import ctypes
+import os
+
 import cv2
 import numpy as np
 
@@ -89,7 +92,37 @@ def search_px(fxB, min_distance_m, full=260):
     return full if not fxB or min_distance_m <= 0 else min(full, int(fxB / min_distance_m) + 2)
 
 
+def _load_native():
+    """The C++ version of box_disparity (native/box_disparity.cpp), if tools/build_native.sh has built it.
+    PARALLAX_NATIVE=0 keeps the Python version."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'native', 'libparallax_stereo.so')
+    if os.environ.get('PARALLAX_NATIVE') == '0' or not os.path.exists(path):
+        return None
+    fn = ctypes.CDLL(path).parallax_box_disparity
+    u8 = np.ctypeslib.ndpointer(np.uint8, ndim=2, flags='C_CONTIGUOUS')
+    f64 = np.ctypeslib.ndpointer(np.float64, ndim=1, flags='C_CONTIGUOUS')
+    fn.argtypes = [u8, u8, ctypes.c_int, ctypes.c_int, ctypes.c_int, f64, ctypes.c_int, ctypes.c_int, ctypes.c_double,
+                   ctypes.c_double, ctypes.c_int, f64]
+    fn.restype = ctypes.c_int
+    return fn
+
+
+NATIVE = _load_native()
+
+
 def box_disparity(L, R, box, max_disp=260, half=7, min_std=12.0, min_ncc=0.75, grid=7, pool=None):
+    """Median disparity of one box: the C++ version when it is built, else box_disparity_py (same results)."""
+    if NATIVE is not None and L.dtype == np.uint8 and R.dtype == np.uint8 and L.shape == R.shape:
+        a, b = np.ascontiguousarray(L), np.ascontiguousarray(R)
+        out = np.zeros(2)
+        n = NATIVE(a, b, a.shape[0], a.shape[1], a.shape[1], np.array(box, np.float64).reshape(4), int(max_disp), half,
+                   min_std, min_ncc, grid, out)
+        if n >= 0:                  # -1: sizes the C++ code does not take; fall through to Python
+            return (float(out[0]), float(out[1]), n) if n >= 5 else (None, None, n)
+    return box_disparity_py(L, R, box, max_disp, half, min_std, min_ncc, grid, pool)
+
+
+def box_disparity_py(L, R, box, max_disp=260, half=7, min_std=12.0, min_ncc=0.75, grid=7, pool=None):
     """Median disparity (px, R shifted left) over textured patches in the middle of box; None if too few.
 
     Returns (median, iqr, n_patches). L, R: rectified grey images, same size. pool: a thread pool to share the patch rows

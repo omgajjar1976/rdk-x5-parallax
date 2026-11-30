@@ -30,6 +30,7 @@ from ai_msgs.msg import Attribute, PerceptionTargets, Roi, Target
 # can subclass this node and replace just those two.
 PYDEV = os.environ.get('PYDEV_DEMO', '/app/pydev_demo')
 
+import stereo_geom  # noqa: E402
 from stereo_geom import box_disparity, decode_yolov8_level, letterbox_nv12, nms, search_px  # noqa: E402
 
 COCO = [l.strip() for l in open(os.path.join(PYDEV, '02_detection_sample/03_ultralytics_yolov8/coco_classes.names'))]
@@ -58,7 +59,7 @@ class StereoYolo(Node):
         self.create_subscription(Image, '/image_combine_raw', self.on_image, latest)
         self.pub = self.create_publisher(PerceptionTargets, '/stereo_yolo/detections', 10)
         self.pub_perf = self.create_publisher(String, '/stereo_yolo/perf', 10)
-        self.get_logger().info(f'model {self.mn} loaded')
+        self.get_logger().info(f'model {self.mn} loaded | stereo distance: {"C++" if stereo_geom.NATIVE else "Python"}')
 
     def load_model(self):
         import hbm_runtime
