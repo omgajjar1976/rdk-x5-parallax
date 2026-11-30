@@ -184,6 +184,32 @@ These figures come from the **PC stand-in**, not the RDK X5; the board run is st
 **Why the lane check must follow the bend.** At 15 m round a 40 m left bend, a straight-ahead corridor misses a car in
 our own lane and counts a car in the next lane as in the way ([test](../tests/test_lane_corridor.py)).
 
+## Following a moving car
+
+These figures come from the **PC stand-in**, not the RDK X5 ([raw](../benchmarks/results/following_laptop.txt)).
+
+**Telling a moving car from a parked one.** Following is only safe if a parked car is never taken for a moving one. On
+19 logged drives up to a parked car, the speed from stereo-distance slopes read above 1.5 m/s in **37 %** of results.
+The distance from the **box height**, with a low percentile of its slopes over 2 s, read so in 0.7 %. With 0.5 s of
+confirmation and only boxes at least 22 px tall (about 19 m or nearer), the planner marked 0.10 % of results as moving
+on the same drives (6 results in one drive). These settings were chosen on those drives; the live drives below are new.
+
+The **emergency brake is unchanged**: it treats every vehicle as if it stood. Following only changes the gentle plan.
+
+| Lead speed | Time gap before, median | After, median | After, inside 1.6–2.4 s | Full brakes while following |
+|---|---|---|---|---|
+| 10 km/h (2 drives) | 2.74 s | 2.54 – 2.55 s | 33 – 34 % | 9 per drive |
+| 14 km/h (2 drives) | 3.35 – 3.36 s | **2.11 – 2.12 s** | **81 – 86 %** | 1 per drive |
+| 18 km/h (2 drives) | not run | 2.82 – 2.95 s | 0 % | 0 – 1 |
+
+- **Lead stops dead** (3 drives, 14 and 18 km/h): stopped 3.6 m behind, no collision.
+- **Safety rechecked:** car parked on the bend 3 / 3 stopped 3.6 – 3.7 m behind; crossing person and parked car 3 / 3 passed.
+- **10 km/h:** 2 s is 5.6 m there, the same as the emergency distance (3 m plus reaction and braking). The plan keeps
+  0.6 m clear of it, so the gap is longer than the target.
+- **18 km/h:** the car's cruise limit is 20 km/h, so after the start it closes at only about 0.5 m/s and is still
+  catching up when this 137 m test road ends.
+- **T6 is not scored yet:** it asks for 60 s after 10 s of settling, which needs a longer road. These runs scored 11 – 28 s.
+
 ## Simulator link
 
 | Measure | USB (USB 2.0 device) | Gigabit Ethernet |

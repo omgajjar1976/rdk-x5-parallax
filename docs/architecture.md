@@ -55,7 +55,7 @@ based on, so the bridge can measure image-to-command time (target T4) in simulat
 
 SLOW aims at the speed from which 2.0 m/s² braking, after 0.8 s, still stands 3.5 m short (starts about 15.5 m ahead of the
 bumper at 20 km/h). The hard backstop (`v·0.5 + v²/7 + 3 m`) acts at once, with no ramp and no confirmation frames.
-Following a moving car with a set time gap is not part of this version (target T6, deferred).
+A vehicle seen to be moving is followed about 2 s behind (see [benchmarks](benchmarks.md#following-a-moving-car); target T6 is not yet scored). The emergency brake still treats every vehicle as standing.
 
 **What the planner does with an object in the lane**:
 
