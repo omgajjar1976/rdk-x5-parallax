@@ -12,8 +12,10 @@ Distance per box: NCC patch search along the same row in the right image over th
 the box, median disparity with sub-pixel fit, Z = fx*B / d (planar depth from the left camera).
 """
 import json
+import os
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import cv2
 import numpy as np
@@ -24,13 +26,13 @@ from sensor_msgs.msg import CameraInfo, Image
 from std_msgs.msg import String
 from ai_msgs.msg import Attribute, PerceptionTargets, Roi, Target
 
-import hbm_runtime
-sys.path.insert(0, '/app/pydev_demo')  # D-Robotics helpers, package hobot-sp-samples
-import utils.postprocess_utils as post  # noqa: E402
+# D-Robotics helpers (package hobot-sp-samples). The board-only imports sit in load_model/detect so that a laptop backend
+# can subclass this node and replace just those two.
+PYDEV = os.environ.get('PYDEV_DEMO', '/app/pydev_demo')
 
-from stereo_geom import box_disparity, decode_yolov8_level, letterbox_nv12, nms  # noqa: E402
+from stereo_geom import box_disparity, decode_yolov8_level, letterbox_nv12, nms, search_px  # noqa: E402
 
-COCO = [l.strip() for l in open('/app/pydev_demo/02_detection_sample/03_ultralytics_yolov8/coco_classes.names')]
+COCO = [l.strip() for l in open(os.path.join(PYDEV, '02_detection_sample/03_ultralytics_yolov8/coco_classes.names'))]
 
 
 class StereoYolo(Node):
@@ -41,16 +43,13 @@ class StereoYolo(Node):
         self.declare_parameter('nms_thres', 0.45)
         self.score = self.get_parameter('score_thres').value
         self.nms = self.get_parameter('nms_thres').value
-        self.m = hbm_runtime.HB_HBMRuntime(self.get_parameter('model').value)
-        self.mn = self.m.model_names[0]
-        self.inp = self.m.input_names[self.mn][0]
-        outs = self.m.output_names[self.mn]
-        shp = self.m.output_shapes[self.mn]
-        self.quants = self.m.output_quants[self.mn]
-        # pair class/box heads by grid size (output order differs between model builds)
-        self.heads = [(next(k for k in outs if shp[k][1] == g and shp[k][-1] == 80),
-                       next(k for k in outs if shp[k][1] == g and shp[k][-1] == 64), 640 // g) for g in (80, 40, 20)]
-        self.scales = {k: (q.scale.astype(np.float32) if int(q.quant_type) == 2 else None) for k, q in self.quants.items()}
+        self.load_model()
+        # nearest distance that must be measurable; sets the stereo search range (0 = full 260 px, for close-range use)
+        self.min_distance = self.declare_parameter('min_distance_m', 0.0).value
+        threads = self.declare_parameter('stereo_threads', os.cpu_count() or 1).value
+        self.pool = ThreadPoolExecutor(threads) if threads > 1 else None
+        if self.pool:
+            cv2.setNumThreads(1)      # our threads share the patches; OpenCV's own would only get in their way
         self.fxB = None  # px*m, from camera_info
         self.acc, self.t_acc = [], time.perf_counter()
         self.create_subscription(CameraInfo, '/image_combine_raw/right/camera_info', self.on_info, 1)
@@ -61,6 +60,19 @@ class StereoYolo(Node):
         self.pub_perf = self.create_publisher(String, '/stereo_yolo/perf', 10)
         self.get_logger().info(f'model {self.mn} loaded')
 
+    def load_model(self):
+        import hbm_runtime
+        self.m = hbm_runtime.HB_HBMRuntime(self.get_parameter('model').value)
+        self.mn = self.m.model_names[0]
+        self.inp = self.m.input_names[self.mn][0]
+        outs = self.m.output_names[self.mn]
+        shp = self.m.output_shapes[self.mn]
+        self.quants = self.m.output_quants[self.mn]
+        # pair class/box heads by grid size (output order differs between model builds)
+        self.heads = [(next(k for k in outs if shp[k][1] == g and shp[k][-1] == 80),
+                       next(k for k in outs if shp[k][1] == g and shp[k][-1] == 64), 640 // g) for g in (80, 40, 20)]
+        self.scales = {k: (q.scale.astype(np.float32) if int(q.quant_type) == 2 else None) for k, q in self.quants.items()}
+
     def on_info(self, ci):
         if ci.p[0] > 0 and ci.p[3] < 0:
             fxB = -ci.p[3] / 1000.0   # P[3] = -fx*B with B in mm
@@ -69,6 +81,10 @@ class StereoYolo(Node):
             self.fxB = fxB
 
     def detect(self, y, uv):
+        """-> (boxes xyxy in image pixels, COCO class ids, scores) for one NV12 left frame (y: HxW, uv: H/2 x W/2 x 2)."""
+        if PYDEV not in sys.path:
+            sys.path.insert(0, PYDEV)
+        import utils.postprocess_utils as post
         h, w = y.shape
         out = self.m.run({self.mn: {self.inp: letterbox_nv12(y, uv)}})[self.mn]
         B, S, I = [], [], []
@@ -96,7 +112,7 @@ class StereoYolo(Node):
         out = PerceptionTargets()
         out.header = msg.header
         for b, c, s in zip(boxes, ids, scores):
-            d, iqr, n = box_disparity(L, R, b)
+            d, iqr, n = box_disparity(L, R, b, max_disp=search_px(self.fxB, self.min_distance), pool=self.pool)
             z = self.fxB / d if d and d > 0.5 else float('nan')
             name = COCO[int(c)]
             t = Target()

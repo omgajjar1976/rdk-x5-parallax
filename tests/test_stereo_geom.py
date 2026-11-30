@@ -53,4 +53,25 @@ xs, _, _ = decode_yolov8_level(cls, box, scale, 16, 0.35); xn, _, _ = decode_yol
 assert abs(xs[0, 2] - xs[0, 0] - (6 * 16)) > 1 and abs(xn[0, 2] - xn[0, 0] - 6 * 16) < 1e-2, (xs, xn)
 keep = nms(np.array([[0, 0, 10, 10], [1, 1, 10, 10], [0, 0, 10, 10]], np.float32), np.array([.9, .8, .7], np.float32), np.array([0, 0, 1]))
 assert sorted(keep.tolist()) == [0, 2], keep
+# boxes hugging any image edge (seen live in the sim: cv2 "!_src.empty()" crashed the node) must not raise
+rng_e = np.random.default_rng(1)
+Le = rng_e.integers(0, 255, (352, 640), np.uint8)
+Re = np.roll(Le, -12, axis=1)
+for edge_box in [(0, 0, 40, 6), (300, 0, 320, 5), (0, 100, 5, 140), (0, 0, 4, 4), (634, 100, 640, 160),
+                 (300, 346, 330, 352), (636, 348, 640, 352), (0, 0, 640, 352), (100.0, -3.0, 130.0, 4.0)]:
+    d, iqr, n = box_disparity(Le, Re, edge_box)
+    assert d is None or abs(d - 12) < 0.5, (edge_box, d, n)
+
+# speed-ups must not change distances: patch rows shared between threads = the same numbers, bit for bit
+from concurrent.futures import ThreadPoolExecutor  # noqa: E402
+from stereo_geom import search_px  # noqa: E402
+cv2.setNumThreads(1)
+with ThreadPoolExecutor(8) as pool:
+    for bx in [(500, 400, 760, 700), (20, 20, 90, 200), (900, 100, 1270, 1000), (0, 0, 40, 6), (634, 100, 640, 160)]:
+        for md in (64, 260):
+            assert box_disparity(L, R, bx, max_disp=md, pool=pool) == box_disparity(L, R, bx, max_disp=md), (bx, md)
+# the search range follows the nearest distance that has to be measured; 0 = the full range (real camera, close objects)
+assert search_px(22.73, 0.0) == 260 and search_px(40.15, 0.0) == 260
+assert search_px(22.73, 0.35) == 66 and search_px(40.15, 0.1) == 260 and search_px(None, 0.35) == 260
+
 print('all checks passed')

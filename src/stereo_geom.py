@@ -32,6 +32,25 @@ def letterbox_nv12(y, uv, size=640):
     return buf.reshape(1, size * 3 // 2, size, 1)
 
 
+def bgr_pair_to_nv12(left, right):
+    """Two BGR frames -> one NV12 frame, left on top of right (the mipi_cam /image_combine_raw layout)."""
+    both = np.vstack([left, right])
+    h, w = both.shape[:2]
+    i420 = cv2.cvtColor(both, cv2.COLOR_BGR2YUV_I420).reshape(-1)
+    out = np.empty_like(i420)
+    out[:w * h] = i420[:w * h]
+    out[w * h::2] = i420[w * h:w * h + w * h // 4]       # U
+    out[w * h + 1::2] = i420[w * h + w * h // 4:]        # V
+    return out
+
+
+def p3_metres_to_mm(p):
+    """Projection matrix with Tx = -fx*B in px*m -> px*mm, the unit mipi_cam publishes and stereo_yolo reads."""
+    q = list(p)
+    q[3] *= 1000.0
+    return q
+
+
 def decode_yolov8_level(cls, box, scale, stride, score):
     """One YOLOv8 head level (cls: ..xC logits, box: ..x64 DFL bins) -> xyxy (640 input px), class ids, scores.
 
@@ -65,10 +84,16 @@ def nms(xyxy, scores, ids, iou=0.45, score=0.0):
     return np.asarray(cv2.dnn.NMSBoxesBatched(xywh, scores.tolist(), ids.tolist(), score, iou), int).reshape(-1)
 
 
-def box_disparity(L, R, box, max_disp=260, half=7, min_std=12.0, min_ncc=0.75, grid=7):
+def search_px(fxB, min_distance_m, full=260):
+    """Disparity search range (px) that reaches min_distance_m; the full range if that is 0 or fx*B is unknown."""
+    return full if not fxB or min_distance_m <= 0 else min(full, int(fxB / min_distance_m) + 2)
+
+
+def box_disparity(L, R, box, max_disp=260, half=7, min_std=12.0, min_ncc=0.75, grid=7, pool=None):
     """Median disparity (px, R shifted left) over textured patches in the middle of box; None if too few.
 
-    Returns (median, iqr, n_patches). L, R: rectified grey images, same size.
+    Returns (median, iqr, n_patches). L, R: rectified grey images, same size. pool: a thread pool to share the patch rows
+    (OpenCV releases the GIL; same result, set cv2 to 1 thread). Python per box took ~39 ms on the board without it.
     """
     h, w = L.shape
     x0, y0, x1, y1 = box
@@ -77,10 +102,11 @@ def box_disparity(L, R, box, max_disp=260, half=7, min_std=12.0, min_ncc=0.75, g
     cy0, cy1 = y0 + 0.2 * (y1 - y0), y1 - 0.2 * (y1 - y0)
     # at most grid x grid patch centres per box: cost stays flat for big boxes (a tall bottle took 890 ms;
     # each small matchTemplate costs ~1.3 ms on the busy A55 cores, so the grid is kept small)
-    vs = np.unique(np.linspace(max(cy0, half), min(cy1, h - half - 2), grid).astype(int))
-    us = np.unique(np.linspace(max(cx0, half + 1), min(cx1, w - half - 2), grid).astype(int))
-    ds = []
-    for v in vs:
+    # both ends clipped so every patch lies fully inside the image, also for boxes hugging an edge
+    vs = np.unique(np.linspace(*np.clip((cy0, cy1), half, h - half - 2), grid).astype(int))
+    us = np.unique(np.linspace(*np.clip((cx0, cx1), half + 1, w - half - 2), grid).astype(int))
+    def row(v):
+        ds = []
         for u in us:
             p = L[v - half:v + half + 1, u - half:u + half + 1]
             if cv2.meanStdDev(p)[1][0, 0] < min_std:
@@ -94,6 +120,9 @@ def box_disparity(L, R, box, max_disp=260, half=7, min_std=12.0, min_ncc=0.75, g
             den = r[k - 1] - 2 * r[k] + r[k + 1]
             off = 0.5 * (r[k - 1] - r[k + 1]) / den if den < 0 else 0.0
             ds.append((u - half) - (a + k + off))
+        return ds
+
+    ds = [d for found in (pool.map(row, vs) if pool else map(row, vs)) for d in found]
     if len(ds) < 5:
         return None, None, len(ds)
     ds = np.asarray(ds)
