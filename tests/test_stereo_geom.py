@@ -53,6 +53,17 @@ xs, _, _ = decode_yolov8_level(cls, box, scale, 16, 0.35); xn, _, _ = decode_yol
 assert abs(xs[0, 2] - xs[0, 0] - (6 * 16)) > 1 and abs(xn[0, 2] - xn[0, 0] - 6 * 16) < 1e-2, (xs, xn)
 keep = nms(np.array([[0, 0, 10, 10], [1, 1, 10, 10], [0, 0, 10, 10]], np.float32), np.array([.9, .8, .7], np.float32), np.array([0, 0, 1]))
 assert sorted(keep.tolist()) == [0, 2], keep
+# a non-square model input (640x384): a 640x352 camera frame gets 16-row bars, and decode uses the grid's own width
+t = letterbox_nv12(np.full((352, 640), 200, np.uint8), np.full((176, 320, 2), 90, np.uint8), (384, 640))
+ty = t.reshape(-1)[:384 * 640].reshape(384, 640)
+assert t.shape == (1, 576, 640, 1) and ty[15, 5] == 127 and ty[16, 5] == 200 and ty[367, 5] == 200 and ty[368, 5] == 127
+cls = np.full((1, 24, 40, 80), -10, np.float32); cls[0, 10, 33, 7] = 3.0              # 24 x 40 grid at stride 16
+box = np.zeros((1, 24, 40, 64), np.int32)
+for side, k in enumerate((2, 3, 4, 5)):
+    box[0, 10, 33, side * 16 + k] = 3000
+xyxy, ids, _ = decode_yolov8_level(cls, box, scale, 16, 0.35)
+assert ids.tolist() == [7] and np.allclose(xyxy[0], [(33.5 - 2) * 16, (10.5 - 3) * 16, (33.5 + 4) * 16, (10.5 + 5) * 16], atol=1e-3), xyxy
+
 # boxes hugging any image edge (seen live in the sim: cv2 "!_src.empty()" crashed the node) must not raise
 rng_e = np.random.default_rng(1)
 Le = rng_e.integers(0, 255, (352, 640), np.uint8)

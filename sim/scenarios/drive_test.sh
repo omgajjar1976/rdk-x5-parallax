@@ -2,6 +2,7 @@
 # Closed loop: laptop sim <-> board (hil_input, stereo_yolo, planner, safety) over USB, then score from the truth log.
 # Run from anywhere; works inside sim/. Board: BOARD_HOST (ssh name, default rdk), BOARD_IP (default: the RDK USB address),
 # the repository deployed with ./deploy.sh to ~/${BOARD_DIR:-parallax}. LINK=eth: wired Ethernet. Laptop stand-in: STANDIN_PYTHON = a Python with ultralytics.
+# MODEL=<path on the board> runs another detection model.
 # TARGET=laptop runs the same four nodes on this laptop instead (perception stand-in, board timing emulated): no board needed.
 # Usage: scenarios/drive_test.sh [wall_seconds] [city|sf]     the window opens maximised in the saved layout; WINDOW=min minimises it instead
 # wall_seconds is only the upper limit: the run ends once the car has driven and then stood still END_S sim s (default 8).
@@ -35,7 +36,7 @@ grep -q 'controller "ros_bridge"' worlds/rdk_$W.wbt || { echo "world not built f
 if [ $TARGET = laptop ]; then
   standin/run_stack.sh "$SECS" > "$OUT/board.log" 2>&1 &
 else
-  ssh "$BOARD_HOST" "source /opt/tros/humble/setup.bash; cd /dev/shm; timeout -s INT $SECS ros2 launch \$HOME/$BOARD_DIR/launch/hil.launch.py yolo:=true drive:=true dds:=cyclonedds_board_$([ "${LINK:-usb}" = eth ] && echo eth || echo usb).xml cam_height:=${CAM_HEIGHT:-0.0}" > "$OUT/board.log" 2>&1 &
+  ssh "$BOARD_HOST" "source /opt/tros/humble/setup.bash; cd /dev/shm; timeout -s INT $SECS ros2 launch \$HOME/$BOARD_DIR/launch/hil.launch.py yolo:=true drive:=true dds:=cyclonedds_board_$([ "${LINK:-usb}" = eth ] && echo eth || echo usb).xml cam_height:=${CAM_HEIGHT:-0.0}${MODEL:+ model:=$MODEL}" > "$OUT/board.log" 2>&1 &
 fi
 BOARD=$!
 cat > "$OUT/state_rec.py" <<'PY'

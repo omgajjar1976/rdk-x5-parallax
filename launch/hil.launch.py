@@ -5,6 +5,7 @@ cam_height:=1.70 turns on the road-contact distance (1.70 m: the simulated car's
 height and level have not been measured).
 Same middleware as the laptop (CycloneDDS, ROS_DOMAIN_ID=7). Link: Wi-Fi by default; over the USB-C cable add
 dds:=cyclonedds_board_usb.xml. The car only moves with drive:=true.
+model:=<file.bin> runs another detection model (default: the board's YOLO11m, 640x640).
 """
 import os
 
@@ -26,12 +27,14 @@ def generate_launch_description():
         DeclareLaunchArgument('dds', default_value='cyclonedds_board.xml'),
         DeclareLaunchArgument('drive', default_value='false'),
         DeclareLaunchArgument('cam_height', default_value='0.0'),
+        DeclareLaunchArgument('model', default_value='/app/pydev_demo/models/yolo11m_detect_bayese_640x640_nv12_modified.bin'),
         SetEnvironmentVariable('ROS_DOMAIN_ID', '7'),
         SetEnvironmentVariable('RMW_IMPLEMENTATION', 'rmw_cyclonedds_cpp'),
         SetEnvironmentVariable('CYCLONEDDS_URI', ['file://' + here + '/../config/', LaunchConfiguration('dds')]),
         node('hil_input_node.py'),
         # 0.35 m: nothing outside the simulated car can be nearer to its camera; narrows the stereo search 260 -> 66 px
-        node('stereo_yolo_node.py', extra=['-p', 'min_distance_m:=0.35'], condition=IfCondition(LaunchConfiguration('yolo'))),
+        node('stereo_yolo_node.py', extra=['-p', 'min_distance_m:=0.35', '-p', ['model:=', LaunchConfiguration('model')]],
+             condition=IfCondition(LaunchConfiguration('yolo'))),
         node('planner_node.py', extra=['-p', ['cam_height_m:=', LaunchConfiguration('cam_height')]],
              condition=IfCondition(LaunchConfiguration('drive'))),
         node('safety_node.py', condition=IfCondition(LaunchConfiguration('drive'))),

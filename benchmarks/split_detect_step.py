@@ -15,14 +15,14 @@ uv = np.full((176, 320, 2), 128, np.uint8)
 T = {k: [] for k in ('letterbox (CPU)', 'BPU run (model + runtime copy)', 'decode (CPU)', 'NMS + rescale (CPU)')}
 for rep in range(16):
     for y in frames:
-        a = time.perf_counter(); x = letterbox_nv12(y, uv)
+        a = time.perf_counter(); x = letterbox_nv12(y, uv, (node.in_h, node.in_w))
         b = time.perf_counter(); out = node.m.run({node.mn: {node.inp: x}})[node.mn]
         c = time.perf_counter()
         B, S, I = [], [], []
         for cn, bn, stride in node.heads:
             bb, ids, s = decode_yolov8_level(out[cn], out[bn], node.scales[bn], stride, node.score); B.append(bb); S.append(s); I.append(ids)
         d = time.perf_counter(); B, S, I = np.concatenate(B), np.concatenate(S), np.concatenate(I)
-        keep = nms(B, S, I, node.nms); post.scale_coords_back(B[keep], 640, 352, 640, 640, 1); e = time.perf_counter()
+        keep = nms(B, S, I, node.nms); post.scale_coords_back(B[keep], 640, 352, node.in_w, node.in_h, 1); e = time.perf_counter()
         if rep:
             for k, v in zip(T, (b - a, c - b, d - c, e - d)): T[k].append(1e3 * v)
 print(f'{len(frames)} frames x 15, idle board')

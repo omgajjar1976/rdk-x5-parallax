@@ -69,9 +69,11 @@ class StereoYolo(Node):
         outs = self.m.output_names[self.mn]
         shp = self.m.output_shapes[self.mn]
         self.quants = self.m.output_quants[self.mn]
+        # the model's own input size (640x640 or e.g. 640x384; NV12 inputs are described as 1x3xHxW)
+        self.in_h, self.in_w = (int(v) for v in self.m.input_shapes[self.mn][self.inp][-2:])
         # pair class/box heads by grid size (output order differs between model builds)
-        self.heads = [(next(k for k in outs if shp[k][1] == g and shp[k][-1] == 80),
-                       next(k for k in outs if shp[k][1] == g and shp[k][-1] == 64), 640 // g) for g in (80, 40, 20)]
+        self.heads = [(next(k for k in outs if shp[k][1] == self.in_h // s and shp[k][-1] == 80),
+                       next(k for k in outs if shp[k][1] == self.in_h // s and shp[k][-1] == 64), s) for s in (8, 16, 32)]
         self.scales = {k: (q.scale.astype(np.float32) if int(q.quant_type) == 2 else None) for k, q in self.quants.items()}
 
     def on_info(self, ci):
@@ -87,7 +89,7 @@ class StereoYolo(Node):
             sys.path.insert(0, PYDEV)
         import utils.postprocess_utils as post
         h, w = y.shape
-        out = self.m.run({self.mn: {self.inp: letterbox_nv12(y, uv)}})[self.mn]
+        out = self.m.run({self.mn: {self.inp: letterbox_nv12(y, uv, (self.in_h, self.in_w))}})[self.mn]
         B, S, I = [], [], []
         for cn, bn, stride in self.heads:
             # own dequant: utils.dequantize_tensor skips SCALE (=2) outputs, leaving an int32 box head raw
@@ -95,7 +97,7 @@ class StereoYolo(Node):
             B.append(b); S.append(s); I.append(ids)
         B, S, I = np.concatenate(B), np.concatenate(S), np.concatenate(I)
         keep = nms(B, S, I, self.nms)
-        return post.scale_coords_back(B[keep], w, h, 640, 640, 1), I[keep], S[keep]
+        return post.scale_coords_back(B[keep], w, h, self.in_w, self.in_h, 1), I[keep], S[keep]
 
     def on_image(self, msg):
         if self.fxB is None:

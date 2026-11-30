@@ -10,29 +10,30 @@ _LB = {}
 
 
 def letterbox_nv12(y, uv, size=640):
-    """Letterbox an NV12 frame (y: HxW, uv: H/2 x W/2 x 2) to size x size; returns the model input.
+    """Letterbox an NV12 frame (y: HxW, uv: H/2 x W/2 x 2) to the model input; size: a side or (height, width).
 
     Reuses one output buffer per input size; an exact 2x downscale (1280-wide camera) is a strided copy.
     """
     h, w = y.shape
-    s = min(size / w, size / h)
+    H, W = (size, size) if isinstance(size, int) else size
+    s = min(W / w, H / h)
     nw, nh = int(w * s) // 2 * 2, int(h * s) // 2 * 2
-    top, left = (size - nh) // 2 // 2 * 2, (size - nw) // 2 // 2 * 2
-    if (h, w, size) not in _LB:
-        buf = np.empty(size * size * 3 // 2, np.uint8)
-        buf[:size * size] = 127
-        buf[size * size:] = 128
-        _LB[(h, w, size)] = buf
-    buf = _LB[(h, w, size)]
-    oy = buf[:size * size].reshape(size, size)
-    ouv = buf[size * size:].reshape(size // 2, size // 2, 2)
+    top, left = (H - nh) // 2 // 2 * 2, (W - nw) // 2 // 2 * 2
+    if (h, w, H, W) not in _LB:
+        buf = np.empty(H * W * 3 // 2, np.uint8)
+        buf[:H * W] = 127
+        buf[H * W:] = 128
+        _LB[(h, w, H, W)] = buf
+    buf = _LB[(h, w, H, W)]
+    oy = buf[:H * W].reshape(H, W)
+    ouv = buf[H * W:].reshape(H // 2, W // 2, 2)
     if (nw, nh) == (w // 2, h // 2):
         oy[top:top + nh, left:left + nw] = y[::2, ::2]
         ouv[top // 2:(top + nh) // 2, left // 2:(left + nw) // 2] = uv[::2, ::2]
     else:
         oy[top:top + nh, left:left + nw] = cv2.resize(y, (nw, nh), interpolation=cv2.INTER_AREA)
         ouv[top // 2:(top + nh) // 2, left // 2:(left + nw) // 2] = cv2.resize(uv, (nw // 2, nh // 2), interpolation=cv2.INTER_AREA)
-    return buf.reshape(1, size * 3 // 2, size, 1)
+    return buf.reshape(1, H * 3 // 2, W, 1)
 
 
 def bgr_pair_to_nv12(left, right):
@@ -55,7 +56,9 @@ def p3_metres_to_mm(p):
 
 
 def decode_yolov8_level(cls, box, scale, stride, score):
-    """One YOLOv8 head level (cls: ..xC logits, box: ..x64 DFL bins) -> xyxy (640 input px), class ids, scores.
+    """One YOLOv8 head level (cls: [..]HxWxC logits, box: [..]HxWx64 DFL bins) -> xyxy (model input px), class ids, scores.
+
+    A flat (cells x C) cls is read as a square grid.
 
     scale: per-channel dequant scale for an int32 box output (64,), or None for float output.
     Only rows above the score threshold are dequantized and decoded.
@@ -73,7 +76,7 @@ def decode_yolov8_level(cls, box, scale, stride, score):
     b = b.reshape(-1, 4, 16)
     b = np.exp(b - b.max(2, keepdims=True))
     ltrb = (b * np.arange(16, dtype=np.float32)).sum(2) / b.sum(2)
-    g = int(round(np.sqrt(c.shape[0])))
+    g = cls.shape[-2] if cls.ndim >= 3 else int(round(np.sqrt(c.shape[0])))      # grid width
     gx, gy = idx % g + 0.5, idx // g + 0.5
     xyxy = np.stack([gx - ltrb[:, 0], gy - ltrb[:, 1], gx + ltrb[:, 2], gy + ltrb[:, 3]], 1) * stride
     return xyxy.astype(np.float32), ids, sc.astype(np.float32)
