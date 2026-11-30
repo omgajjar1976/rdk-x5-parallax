@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Copy the committed tree (no .git) to the board and record the revisions there.
+# Copy what the board needs from the committed tree (no .git) and record the revisions there.
+#   ./deploy.sh [ssh host, default rdk] [folder in the board's home, default parallax]
 set -euo pipefail
 cd "$(dirname "$0")"
 [ -z "$(git status --porcelain)" ] || { echo "uncommitted changes: commit first"; exit 1; }
-HOST=${1:-rdk}
-tmp=$(mktemp -d); git archive HEAD | tar -x -C "$tmp"
+HOST=${1:-rdk} DIR=${2:-parallax}
+tmp=$(mktemp -d); git archive HEAD src launch config tests tools LICENSE | tar -x -C "$tmp"
 git log --format='%h %s' > "$tmp/.revisions"
-rsync -a --delete "$tmp/" "$HOST:~/parallax/"
-rm -rf "$tmp"; echo "deployed $(git log -1 --format=%h) to $HOST:~/parallax"
+rsync -a --delete "$tmp/" "$HOST:~/$DIR/"
+rm -rf "$tmp"; echo "deployed $(git log -1 --format=%h) to $HOST:~/$DIR"

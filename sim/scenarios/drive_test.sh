@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Closed loop: laptop sim <-> board (hil_input, stereo_yolo, planner, safety) over USB, then score from the truth log.
 # Run from anywhere; works inside sim/. Board: BOARD_HOST (ssh name, default rdk), BOARD_IP (default: the RDK USB address),
-# the repository deployed to ~/parallax with ./deploy.sh. Laptop stand-in: STANDIN_PYTHON = a Python with ultralytics.
+# the repository deployed with ./deploy.sh to ~/${BOARD_DIR:-parallax}. LINK=eth: wired Ethernet. Laptop stand-in: STANDIN_PYTHON = a Python with ultralytics.
 # TARGET=laptop runs the same four nodes on this laptop instead (perception stand-in, board timing emulated): no board needed.
 # Usage: scenarios/drive_test.sh [wall_seconds] [city|sf]     the window opens maximised in the saved layout; WINDOW=min minimises it instead
 # wall_seconds is only the upper limit: the run ends once the car has driven and then stood still END_S sim s (default 8).
@@ -15,17 +15,19 @@ SECS=${1:-130} W=${2:-city}
 TARGET=${TARGET:-board}
 OUT=data/drive/$(date +%m%d_%H%M%S)_$W$([ $TARGET = laptop ] && echo _laptop); mkdir -p "$OUT"
 set +u; source /opt/ros/jazzy/setup.bash; set -u
-export SUMO_HOME=/usr/share/sumo __NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia
+export SUMO_HOME=${SUMO_HOME:-/usr/share/sumo}
+command -v nvidia-smi >/dev/null && export __NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia   # hybrid laptops: use the GPU
 export PYTHONWARNINGS="ignore:Module 'rtree'"     # SUMO's note that an optional speed-up library is absent: harmless
-export ROS_DOMAIN_ID=7 RMW_IMPLEMENTATION=rmw_cyclonedds_cpp CYCLONEDDS_URI=file://$PWD/../config/cyclonedds_laptop_usb.xml
-BOARD_HOST=${BOARD_HOST:-rdk} BOARD_IP=${BOARD_IP:-192.168.128.10}
+export ROS_DOMAIN_ID=7 RMW_IMPLEMENTATION=rmw_cyclonedds_cpp CYCLONEDDS_URI=file://$PWD/../config/cyclonedds_laptop_${LINK:-usb}.xml
+BOARD_HOST=${BOARD_HOST:-rdk} BOARD_DIR=${BOARD_DIR:-parallax}
+BOARD_IP=${BOARD_IP:-$([ "${LINK:-usb}" = eth ] && echo 192.168.127.10 || echo 192.168.128.10)}
 NODES='[h]il_input_node|[s]tereo_yolo|[p]lanner_node|[s]afety_node'
 if [ $TARGET = laptop ]; then
   "${STANDIN_PYTHON:-python3}" -c "import ultralytics" 2>/dev/null || { echo "set STANDIN_PYTHON to a Python that has ultralytics (see sim/standin)"; exit 1; }
   set +u; source standin/env.sh; set -u            # local-only DDS, board message types
   if pgrep -x webots-bin >/dev/null || pgrep -f "$NODES" >/dev/null; then echo "leftover webots or nodes are still running: stop them first"; exit 1; fi
 else
-  ping -c 1 -W 2 "$BOARD_IP" >/dev/null || { echo "board not reachable at $BOARD_IP: check the USB link"; exit 1; }
+  ping -c 1 -W 2 "$BOARD_IP" >/dev/null || { echo "board not reachable at $BOARD_IP: check the ${LINK:-usb} link"; exit 1; }
   if pgrep -x webots-bin >/dev/null || ssh "$BOARD_HOST" "pgrep -f '$NODES' >/dev/null"; then
     echo "leftover webots or board nodes are still running: stop them first"; exit 1; fi
 fi
@@ -33,7 +35,7 @@ grep -q 'controller "ros_bridge"' worlds/rdk_$W.wbt || { echo "world not built f
 if [ $TARGET = laptop ]; then
   standin/run_stack.sh "$SECS" > "$OUT/board.log" 2>&1 &
 else
-  ssh "$BOARD_HOST" "source /opt/tros/humble/setup.bash; cd /dev/shm; timeout -s INT $SECS ros2 launch \$HOME/parallax/launch/hil.launch.py yolo:=true drive:=true dds:=cyclonedds_board_usb.xml cam_height:=${CAM_HEIGHT:-0.0}" > "$OUT/board.log" 2>&1 &
+  ssh "$BOARD_HOST" "source /opt/tros/humble/setup.bash; cd /dev/shm; timeout -s INT $SECS ros2 launch \$HOME/$BOARD_DIR/launch/hil.launch.py yolo:=true drive:=true dds:=cyclonedds_board_$([ "${LINK:-usb}" = eth ] && echo eth || echo usb).xml cam_height:=${CAM_HEIGHT:-0.0}" > "$OUT/board.log" 2>&1 &
 fi
 BOARD=$!
 cat > "$OUT/state_rec.py" <<'PY'
