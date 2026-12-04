@@ -81,3 +81,8 @@ def path_in_car(path, g):
     q = path[i:i + 320] - (g['x'], g['y'])
     c, s = math.cos(g['yaw']), math.sin(g['yaw'])
     return np.c_[c * q[:, 0] + s * q[:, 1], -s * q[:, 0] + c * q[:, 1]]
+
+
+def box_xywh(box):
+    """The dashboard keeps boxes as corners (x0, y0, x1, y1); the planner's helpers take (x, y, width, height)."""
+    return box[0], box[1], box[2] - box[0], box[3] - box[1]

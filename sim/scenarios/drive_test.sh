@@ -10,7 +10,7 @@
 #        SCENARIO=lead: a car 12 m ahead drives at LEAD_KMH (default 10) once we move, stops dead at the end of the straight.
 #        SCENARIO=empty: no pedestrian or parked car in our lane, ends before the bend. ESTOP=<on>,<reset> (sim s): e-stop test
 #        HIL_NV12=0 sends two bgr8 images instead of one NV12 pair. HIL_MOVIE=<abs .mp4> records the 3D view
-#        DASH=1 opens the dashboard (tools/dashboard.py); DASH_REC=1 records it too
+#        DASH=1 opens the dashboard (tools/dashboard.py; DASH_CPP=1 the C++ one); DASH_REC=1 records it too
 #        CROSS=<m> (default 19, 0 = off): a pedestrian crosses when the car is that far from the crossing
 set -uo pipefail
 cd "$(dirname "$0")/.."

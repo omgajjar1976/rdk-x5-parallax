@@ -33,6 +33,21 @@ capture takes whatever is on screen), so use two monitors or put them side by si
 On the laptop. With the board in the loop it listens on the wired link (`MODE=board`, `LINK=eth|usb`, set by
 `drive_test.sh`). The board's load is unchanged. Not yet tried against the real board.
 
+## C++ version
+`DASH_CPP=1` (with `tools/dashboard.sh`, or `DASH=1 DASH_CPP=1` for a drive) runs the same window written with Qt 6 and
+rclcpp, in `tools/dashboard_cpp/`. The launcher builds it the first time (`tools/dashboard.sh --build-only` only builds);
+it needs the Qt 6, OpenCV and ROS 2 development packages and the message workspace in `sim/standin/ros_ws`. Same panels,
+options and keys. `tests/test_dash_cpp.py` checks that its helpers give the same results as the Python ones.
+
+| Laptop stand-in, 4 Dec, plugged in, virtual display; both dashboards watching the same drive | Python | C++ |
+|---|---|---|
+| CPU, not recording (share of one core) | 102 % | 35 % |
+| CPU, recording | 117 % | 88 % |
+| Memory | 239 MB | 212 MB (about 80 MB its own, the rest shared libraries) |
+| Drawing one frame | 43 ms (offline) | 19 ms (live) |
+
+One 30 s sample each. Not yet measured on a real screen or on a weaker laptop.
+
 ## Cost to the laptop
 Drawing a frame takes about 43 ms of one core (offline measurement), at up to 12 frames a second.
 

@@ -23,13 +23,13 @@ from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 from rosgraph_msgs.msg import Clock
 from sensor_msgs.msg import CameraInfo, Image
-from std_msgs.msg import Bool, Float32, String
+from std_msgs.msg import Bool, Empty, Float32, String
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, '..', 'src'))
 sys.path.insert(0, os.path.join(HERE, '..', 'sim', 'scenarios'))
-from dash_logic import match_truth, nearest_row, parse_xwd, path_in_car, stats, top_down  # noqa: E402
+from dash_logic import box_xywh, match_truth, nearest_row, parse_xwd, path_in_car, stats, top_down  # noqa: E402
 from planner_logic import is_bonnet  # noqa: E402
 from lane_geom import LaneTracker, X_MAX, X_MIN, Y_MAX, centre_y  # noqa: E402
 
@@ -74,7 +74,9 @@ class Dash(Node):
         self.create_subscription(String, '/hil/planner/state', lambda m: setattr(self, 'state', json.loads(m.data)), 10)
         self.create_subscription(AckermannDriveStamped, '/hil/cmd_drive', self.on_cmd, 1)
         self.create_subscription(Float32, '/hil/ego/speed', self.on_speed, 10)
-        self.create_subscription(Bool, '/hil/estop', lambda m: setattr(self, 'estop', m.data), 10)
+        # as the safety node: true latches (false does not release), only the reset topic clears it
+        self.create_subscription(Bool, '/hil/estop', lambda m: setattr(self, 'estop', self.estop or m.data), 10)
+        self.create_subscription(Empty, '/hil/estop_reset', lambda m: setattr(self, 'estop', False), 10)
         self.gt_path = gt_path
         if gt_path:
             threading.Thread(target=self.tail_gt, daemon=True).start()
@@ -212,7 +214,7 @@ class Dash(Node):
         for d in sorted(dets, key=lambda d: d['box'][0]):
             x0, y0, x1, y1 = (int(v * s) for v in d['box'])
             x0, x1, y0, y1 = x0 + ox, x1 + ox, y0 + oy, y1 + oy
-            if is_bonnet(d['box']):                         # the planner ignores the car's own bonnet: so does the truth table
+            if is_bonnet(box_xywh(d['box'])):                         # the planner ignores the car's own bonnet: so does the truth table
                 cv2.rectangle(c.img, (x0, y0), (x1, y1), ui.FAINT, 1, cv2.LINE_AA)
                 c.text(x0 + 8, y0 + 18, f"{d['name']}: own bonnet, ignored", 13, ui.DIM)
                 continue
@@ -281,7 +283,7 @@ class Dash(Node):
                 p = [to_px(a, centre_y(fit, a) + off) for a in np.linspace(X_MIN, X_MAX, 40)]
                 cv2.polylines(view, [np.array(p, np.int32)], False, ui.GREEN, 1 if off else 2, cv2.LINE_AA)
         for d in dets:
-            if d['z'] == d['z'] and X_MIN <= d['z'] + 1.72 <= X_MAX and not is_bonnet(d['box']):
+            if d['z'] == d['z'] and X_MIN <= d['z'] + 1.72 <= X_MAX and not is_bonnet(box_xywh(d['box'])):
                 u = (d['box'][0] + d['box'][2]) / 2
                 cv2.circle(view, to_px(d['z'] + 1.72, -(u - cx) * d['z'] / fx + 0.04), 7, ui.ACC, -1, cv2.LINE_AA)
         c.image(view, x, y, w, h - 28)
@@ -355,7 +357,7 @@ class Dash(Node):
         cols = (x + 6, x + 192, x + 272, x + w - 6)
         for cx_, name, anchor in zip(cols, ('object', 'measured', 'true', 'error'), ('ls', 'rs', 'rs', 'rs')):
             c.text(cx_, y + 14, name, 12, ui.FAINT, 'm', anchor)
-        shown = [d for d in (self.dets[1] if self.dets else []) if not is_bonnet(d['box'])][:7]
+        shown = [d for d in (self.dets[1] if self.dets else []) if not is_bonnet(box_xywh(d['box']))][:7]
         if not self.gt_path:
             c.text(x + w / 2, y + 90, 'no truth file (real hardware has none)', 14, ui.FAINT, 'r', 'ms')
         elif not shown:

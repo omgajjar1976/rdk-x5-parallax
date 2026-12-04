@@ -7,7 +7,8 @@ import cv2
 import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src'))
-from dash_logic import actor_in_car, match_truth, nearest_row, parse_xwd, path_in_car, stats, top_down  # noqa: E402
+from dash_logic import actor_in_car, box_xywh, match_truth, nearest_row, parse_xwd, path_in_car, stats, top_down  # noqa: E402
+from planner_logic import is_bonnet  # noqa: E402
 from lane_geom import LaneTracker, X_MAX, X_MIN, Y_MAX  # noqa: E402
 
 FX, CX = 500.0, 320.0
@@ -68,6 +69,11 @@ def test_true_path_is_measured_from_the_rear_axle():
     path = np.c_[np.zeros(200), np.arange(200) * 0.1]                     # straight along +y
     p = path_in_car(path, {'x': 0.0, 'y': 3.0, 'yaw': math.pi / 2})
     assert abs(p[0, 0]) < 1e-9 and abs(p[50, 0] - 5.0) < 1e-9 and abs(p[50, 1]) < 1e-9
+
+
+def test_bonnet_check_gets_planner_boxes():
+    assert is_bonnet(box_xywh((92, 287, 570, 352)))                      # the own bonnet, as corners
+    assert not is_bonnet(box_xywh((400, 290, 460, 340)))                 # a small thing low in the image is not it
 
 
 if __name__ == '__main__':
