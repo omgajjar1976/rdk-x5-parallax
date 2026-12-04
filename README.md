@@ -575,6 +575,7 @@ More notes with measurements: [UPSTREAM_ISSUES.md](UPSTREAM_ISSUES.md).
 | [Architecture](docs/architecture.md) | Data flow, modules and their safety behaviour, ROS 2 graph |
 | [Proposal](docs/stage2/PROPOSAL.md) | The Stage 2 proposal as submitted: problem, users and targets |
 | [Engineering plan](docs/stage2/ENGINEERING_PLAN.md) | The Stage 2 plan: parts and risks |
+| [Dashboard](docs/dashboard.md) | One window with camera, detections, lane, depth, timing, planner and simulator truth |
 | [Roadmap](ROADMAP.md) | What is done and what comes next |
 
 ### Stage 1 evidence

@@ -10,6 +10,7 @@
 #        SCENARIO=lead: a car 12 m ahead drives at LEAD_KMH (default 10) once we move, stops dead at the end of the straight.
 #        SCENARIO=empty: no pedestrian or parked car in our lane, ends before the bend. ESTOP=<on>,<reset> (sim s): e-stop test
 #        HIL_NV12=0 sends two bgr8 images instead of one NV12 pair. HIL_MOVIE=<abs .mp4> records the 3D view
+#        DASH=1 opens the dashboard (tools/dashboard.py); DASH_REC=1 records it too
 #        CROSS=<m> (default 19, 0 = off): a pedestrian crosses when the car is that far from the crossing
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -75,7 +76,10 @@ if [ "${WINDOW:-}" = min ]; then WM=--minimize; else WM=; fi
 sed -i '/^\[MainWindow\]/,/^\[/ s/^maximized=.*/maximized=true/' "$HOME/.config/Cyberbotics/Webots-R2025a.conf" 2>/dev/null
 HIL_NV12=${HIL_NV12:-1} HIL_MOVIE=${HIL_MOVIE:-} HIL_LAT_LOG=$PWD/$OUT/latency.jsonl HIL_END_STOPPED_S=${END_S:-8} HIL_CROSS_TRIGGER_M=${CROSS:-19} HIL_CUTIN=${HIL_CUTIN:-0} HIL_GT_LOG=$PWD/$OUT/gt.jsonl timeout $((SECS + ${HIL_MOVIE:+180} + 5)) webots --mode=realtime --batch $WM --stdout --stderr worlds/rdk_$W.wbt > "$OUT/sim.log" 2>&1 &
 SIM=$!
+# DASH=1: the dashboard window next to the run (truth panels from this run's gt.jsonl); DASH_REC=1 also records it (max 5 min)
+if [ -n "${DASH:-}" ]; then MODE=$TARGET LINK=${LINK:-usb} ../tools/dashboard.sh --gt "$PWD/$OUT/gt.jsonl" ${DASH_REC:+--record} > "$OUT/dashboard.log" 2>&1 & DASHPID=$!; fi
 wait $SIM
+[ -n "${DASHPID:-}" ] && kill $DASHPID 2>/dev/null
 # the sim is over: stop the board nodes and the recorder now instead of waiting for their time limits
 if [ $TARGET = laptop ]; then kill -TERM $BOARD 2>/dev/null; else ssh "$BOARD_HOST" "pkill -INT -f '[h]il[.]launch[.]py'" 2>/dev/null; fi
 kill $REC 2>/dev/null

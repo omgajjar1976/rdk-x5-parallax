@@ -1,0 +1,47 @@
+# Dashboard: everything one run shows, in one window
+
+`tools/dashboard.py` is a viewer for the laptop. It only subscribes to the topics the car already publishes, so it adds
+nothing to the board's work and no extra images cross the link. The boxes, lane and distances are drawn here from the
+small detection messages the board sends back.
+
+```
+tools/dashboard.sh --gt sim/data/drive/<run>/gt.jsonl          # next to a running simulation
+DASH=1 sim/scenarios/drive_test.sh 120 city                    # starts it with the run (TARGET=laptop or the board)
+```
+
+| Part of the window (1920x1080) | Source |
+|---|---|
+| Header and six tiles | planner state; perception time, image-to-command delay, frame rate, simulation speed, car speed, gap ahead |
+| What the car sees | left camera with every detection, its stereo distance (and the true one), and the measured lane region. The region comes from the lane fit, not from a segmentation network |
+| Left, right, depth | the stereo pair the car gets, and the simulator's own depth image, shown as truth only |
+| Lane from above | measured lane (green) against the true lane (violet), with the offset at 7-12 m |
+| Distance vs truth | measured against truth per object, and the error in three distance bands |
+| Three charts | perception time (total, model, stereo), image-to-command delay, car and commanded speed |
+| Planner and safety | state, reason, speed sent, nearest object in the lane, e-stop, steering |
+
+Truth comes from the simulator's `gt.jsonl` and is **only shown, never fed back**. Vehicles are compared at their rear
+bumper, people at their centre. A box with no real object behind it (a false detection) gets no truth. The car's own
+bonnet is drawn grey and left out, as the planner does.
+
+## Recording
+Off unless asked for. `--record` (or key `r`) starts an mp4 in `sim/data/dashboard/`; it stops by itself after
+`--max-record-min` (default 5) and `r` stops it earlier. Keys: `q` quit, `s` screenshot, `p` freeze, `f` full screen.
+`--webots` swaps the right-camera card for a capture of the Webots window; the two windows must not overlap (the
+capture takes whatever is on screen), so use two monitors or put them side by side.
+
+## Where it runs
+On the laptop. With the board in the loop it listens on the wired link (`MODE=board`, `LINK=eth|usb`, set by
+`drive_test.sh`). The board's load is unchanged. Not yet tried against the real board.
+
+## Cost to the laptop
+Drawing a frame takes about 43 ms of one core (offline measurement), at up to 12 frames a second.
+
+Laptop stand-in, 4 Dec, the same drive on a virtual display, one run each:
+
+| | Model time per frame after warm-up | Image to command, real time, median / p95 |
+|---|---|---|
+| Plugged in, dashboard open and recording | 12-15 ms | 180 / 315 ms |
+| Plugged in, no dashboard | 12-14 ms | 176 / 269 ms |
+
+**Run it plugged in.** On battery, three runs with the dashboard slowed the stand-in model to 300 ms and more after
+about 25 s while the GPU sat at its idle clock; the one battery run without the dashboard stayed at 12 ms.
