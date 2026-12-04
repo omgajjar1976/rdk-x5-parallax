@@ -1,5 +1,11 @@
 # Dashboard: everything one run shows, in one window
 
+![The dashboard while the RDK X5 waits for a pedestrian](media/stills/parallax_dashboard.jpg)
+
+A drive with the board in the loop ([video](media/videos/07_dashboard_board_drive.mp4), 31 s); car, cameras and road are simulated.
+
+![The dashboard during that drive](media/gifs/dashboard_board_drive.gif)
+
 `tools/dashboard.py` is a viewer for the laptop. It only subscribes to the topics the car already publishes, so it adds
 nothing to the board's work and no extra images cross the link. The boxes, lane and distances are drawn here from the
 small detection messages the board sends back.
@@ -31,7 +37,7 @@ capture takes whatever is on screen), so use two monitors or put them side by si
 
 ## Where it runs
 On the laptop. With the board in the loop it listens on the wired link (`MODE=board`, `LINK=eth|usb`, set by
-`drive_test.sh`). The board's load is unchanged. Not yet tried against the real board.
+`drive_test.sh`). The board's load is unchanged. Tried against the RDK X5 over Ethernet on 4 December (C++ version).
 
 ## C++ version
 `DASH_CPP=1` (with `tools/dashboard.sh`, or `DASH=1 DASH_CPP=1` for a drive) runs the same window written with Qt 6 and

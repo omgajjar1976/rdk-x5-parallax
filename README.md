@@ -12,7 +12,7 @@
 ![License](https://img.shields.io/badge/license-Apache--2.0-blue)
 ![Challenge](https://img.shields.io/badge/Dream%20Keeper-Winter%202026-f47230)
 
-[Demos](#demos) · [How it works](#how-it-works) · [Results](#results) · [Quick start](#quick-start) · [Real camera](#real-camera) · [Troubleshooting](#troubleshooting) · [Contributions](#contributions-to-d-robotics)
+[Dashboard](#live-dashboard) · [Demos](#demos) · [How it works](#how-it-works) · [Results](#results) · [Quick start](#quick-start) · [Real camera](#real-camera) · [Troubleshooting](#troubleshooting) · [Contributions](#contributions-to-d-robotics)
 
 <img src="docs/media/gifs/pedestrian_stop.gif" width="720" alt="The simulated car stops for a pedestrian on a crossing; the lower-left window shows the boxes, distances and planner state from the RDK X5">
 
@@ -32,6 +32,30 @@ USB or Ethernet. On the board, every result runs through four ROS 2 nodes, and t
 - **Is scored** against the simulator's true positions. The board never receives them.
 
 The same perception node also runs on the real GS130W stereo camera.
+
+## Live dashboard
+
+<img src="docs/media/gifs/dashboard_board_drive.gif" width="960" alt="The Parallax dashboard during a drive run by the RDK X5: camera with detections and distances, lane view, timing charts and planner state">
+
+<sub>One drive with the <b>RDK X5 in the loop</b> (4 December): the car drives, stops for the pedestrian, moves on and stops behind the parked car.
+The car, cameras and road are simulated; perception and planning run on the board.
+<a href="docs/media/videos/07_dashboard_board_drive.mp4">Full-resolution video</a> (31 s).</sub>
+
+One window on the laptop shows what is happening at the same moment, so anyone can check the car's numbers against the simulator's truth:
+
+| Part of the window | What it tells you |
+|---|---|
+| Six tiles | perception time, image-to-command delay, frame rate, simulation speed, car speed, gap ahead |
+| What the car sees | every detection with its stereo distance, the true distance beside it, and the measured lane |
+| Lane from above | measured lane against the true lane, with the error in centimetres |
+| Distance vs truth | measured against true distance per object, and the error by range, including where it is large |
+| Charts | board time per frame (model, stereo, total), delay and speed |
+| Planner and safety | state and reason, speed sent to the car, nearest object, e-stop, steering |
+
+Truth values are only displayed; the car never receives them. The dashboard only listens, so it adds no work on the board.
+It comes in Python and C++ (Qt); see [how to run it](docs/dashboard.md).
+
+<img src="docs/media/stills/parallax_dashboard.jpg" width="960" alt="Full frame of the dashboard while the car waits for a pedestrian">
 
 ## Demos
 
