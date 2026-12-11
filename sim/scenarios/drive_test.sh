@@ -112,6 +112,8 @@ PY
 if [ "${SCENARIO:-}" = empty ]; then CROSS=-1000; HIL_CUTIN=away      # -1000: pedestrians stand at their start
   [ -n "${HIL_END_X:-}${HIL_END_AFTER_M:-}" ] || for kv in $(setting empty_env); do export "$kv"; done; fi
 if [ "${SCENARIO:-}" = lead ]; then CROSS=-1000; HIL_CUTIN=lead; export HIL_LEAD_KMH=${LEAD_KMH:-10}; fi
+# DEPTH_CHECK's recorder reads the board's boxes (ai_msgs): the stand-in workspace has the board's message types (the laptop stack sourced them already)
+[ -n "${DEPTH_CHECK:-}" ] && [ "$TARGET" != laptop ] && { set +u; source standin/ros_ws/install/setup.bash; set -u; }
 timeout $((SECS + 10)) env ESTOP="${ESTOP:-}" DEST_AT="${DEST_AT:-}" DEST_QUEUE="${DEST_QUEUE:-}" DWELL_S="${DWELL_S:-10}" LIDAR_DUMP="${LIDAR_DUMP:-}" DEPTH_CHECK="${DEPTH_CHECK:-}" python3 "$OUT/state_rec.py" "$OUT/planner.jsonl" "$SECS" &
 REC=$!
 if [ "${WINDOW:-}" = min ]; then WM=--minimize; else WM=; fi
