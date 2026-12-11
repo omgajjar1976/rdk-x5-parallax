@@ -1782,6 +1782,17 @@ DEF WEBOTS_VEHICLE0 BmwX5 {
       minRange 0.1
       maxRange 80.0
     }
+    Lidar {
+      translation 0 0 0.05
+      name "side_lidar"
+      horizontalResolution 720
+      fieldOfView 6.28318
+      verticalFieldOfView 0.49
+      numberOfLayers 6
+      minRange 1.0
+      maxRange 40
+      noise 0.0005
+    }
   ]
   sensorsSlotCenter [
     GPS {

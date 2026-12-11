@@ -19,8 +19,11 @@ enum class Replanned { kKeep, kNew, kLater, kNoRoute };
 std::optional<std::pair<const MapLane*, double>> map_position(const Guide& guide, double odometer,
                                                               const std::optional<double>& last_line);
 
-// goal: (road, metres along it). Sets `out` when the answer is kNew.
+// goal: (road, metres along it). Sets `out` when the answer is kNew. allow_change: the car can change lanes (the route may
+// have a lane change on a road with room for it; never a u-turn); else it keeps its lane. force: take the new route even
+// if the old one is nearly as good (the old one cannot be driven).
 Replanned replan(const RouteMap& map, const Guide& guide, double odometer, const std::optional<double>& last_line,
-                 const std::pair<std::string, double>& goal, const RouteConditions& now, std::optional<Guide>& out);
+                 const std::pair<std::string, double>& goal, const RouteConditions& now, std::optional<Guide>& out,
+                 bool allow_change = false, bool force = false);
 
 }  // namespace parallax

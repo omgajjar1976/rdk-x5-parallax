@@ -28,9 +28,12 @@ def _rest(route, lane):
     return Route(route.lanes[k:], route.links[k:], 0.0, 0.0)
 
 
-def replan(route_map, guide, odometer, last_line, goal, timing=None, t0=None, speeds=None):
+def replan(
+    route_map, guide, odometer, last_line, goal, timing=None, t0=None, speeds=None, allow_change=False, force=False
+):
     """goal: (road, metres along it). -> a new Guide to follow from here; None: keep the present one; LATER: ask again further on;
-    NO_ROUTE: that goal cannot be reached by the car from here."""
+    NO_ROUTE: that goal cannot be reached by the car from here. allow_change: the car can change lanes (a route may have a lane change on a
+    road with room for it, never a u-turn), else it keeps its lane. force: take the new route even if the old one is nearly as good."""
     here = position(guide, odometer, last_line)
     if here is None:
         return LATER
@@ -41,10 +44,20 @@ def replan(route_map, guide, odometer, last_line, goal, timing=None, t0=None, sp
         and lane.length - lane.stop_back_m - offset < DECIDE_BEFORE_M
     ):
         return LATER
-    new = route_map.route(lane.id, offset, goal[0], goal[1], timing=timing, t0=t0, speeds=speeds, keep_lane=True)
+    new = route_map.route(
+        lane.id,
+        offset,
+        goal[0],
+        goal[1],
+        timing=timing,
+        t0=t0,
+        speeds=speeds,
+        keep_lane=not allow_change,
+        no_uturn=True,
+    )
     if new is None:
         return NO_ROUTE
-    if tuple(goal) == guide.goal:
+    if tuple(goal) == guide.goal and not force:
         old = _rest(guide.route, lane)
         if [x.id for x in old.lanes] == [x.id for x in new.lanes]:
             return None

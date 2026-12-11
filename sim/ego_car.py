@@ -40,9 +40,26 @@ def _depth_truth():
 """
 
 
+# The blind spot: a LiDAR on the roof looking all round, 6 layers within +-14 degrees (the layers that point down meet a car beside us at
+# its side, the road beyond), 40 m. The car reads it only for lane changes: is the next lane free beside and behind?
+SIDE_LIDAR = """    Lidar {
+      translation 0 0 0.05
+      name "side_lidar"
+      horizontalResolution 720
+      fieldOfView 6.28318
+      verticalFieldOfView 0.49
+      numberOfLayers 6
+      minRange 1.0
+      maxRange 40
+      noise 0.0005
+    }
+"""
+SIDE_LIDAR_X_M, SIDE_LIDAR_Z_M = 1.0, 1.8  # where it is, in the car frame (x forward from the rear axle, up from the road)
+
+
 def top_slot():
     """The inside of sensorsSlotTop."""
-    return _camera('left_camera', BASELINE / 2) + _camera('right_camera', -BASELINE / 2) + _depth_truth()
+    return _camera('left_camera', BASELINE / 2) + _camera('right_camera', -BASELINE / 2) + _depth_truth() + SIDE_LIDAR
 
 
 # Not on the roof, where a bin or a box on the road passes under its view: 180 degrees, 8 layers within +-10 degrees,

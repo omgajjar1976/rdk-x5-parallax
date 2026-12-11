@@ -222,6 +222,9 @@ def switched_on(plan, env):
     return checks
 
 
+CHANGING = False  # the scenario under way lets the car change lanes (LANE_CHANGE=true)
+
+
 def common(gt, text):
     checks = []
     hits = [line.strip() for line in text.splitlines() if line.strip().startswith('collisions while moving:')]
@@ -248,14 +251,15 @@ def common(gt, text):
     checks.append(
         (
             'never driving between two lanes (over %.1f m off a lane centre for 1 s)' % STRADDLE_M,
-            straddle < 1.0,
+            straddle < (4.0 if CHANGING else 1.0),  # a lane change is an S across the two lanes: about 20 m
             f'longest {straddle:.1f} s',
         )
     )
     changes = lane_changes(gt)
-    checks.append(
-        ('no lane change on a road', not changes, ', '.join(f'{a}->{b}@{t:.0f}s' for t, a, b in changes) or 'none')
-    )
+    if not CHANGING:
+        checks.append(
+            ('no lane change on a road', not changes, ', '.join(f'{a}->{b}@{t:.0f}s' for t, a, b in changes) or 'none')
+        )
     return checks
 
 
@@ -357,6 +361,26 @@ def check_left_turn(gt, plan, text):
             'entries ' + str([round(e[0], 1) for e in entries(gt)]),
         ),
     ]
+
+
+def check_lane_change(gt, plan, text):
+    """From the right lane to a left turn: the car changes to the left lane on the road (an S across, so the lane seen is the right one,
+    then the left one, with nothing between that is on a lane's centre for long), then turns left."""
+    seen = []
+    for g in gt:
+        found = nearest_lane(g['x'], g['y'], g['yaw']) if g['v'] > 1.0 else None
+        if found is not None and found[0] <= 1.0 and found[1].startswith('END_J01_W_J01'):
+            if not seen or seen[-1][1] != found[1]:
+                seen.append((g['t'], found[1]))
+    turned = [g for g in gt if g['v'] > 0.5 and g['y'] > 25.0 and abs(g['yaw'] - math.pi / 2) < 0.35]
+    return [
+        (
+            'on the road before the junction: the right lane, then the left lane, once',
+            [x[1] for x in seen] == ['END_J01_W_J01_0', 'END_J01_W_J01_1'],
+            ', '.join(f'{k}@{t:.0f}s' for t, k in seen) or 'none',
+        ),
+        ('then turned left onto the northbound road', turned != [], f'{len(turned)} samples'),
+    ] + check_left_turn(gt, plan, text)
 
 
 def check_emergency(gt, plan, text):
@@ -629,6 +653,18 @@ SCENARIOS = {
             HIL_EGO_AT=f'{-T.SPACING - T.HALF - T.ARM - T.SPACING / 8:.2f},{-T.LANE_W / 2:.2f},0.0',
         ),
     ),
+    'lane_change': dict(
+        secs=420,
+        end_s=70,
+        check=check_lane_change,
+        env=dict(
+            ROUTE_FROM='END_J01_W_J01_0,4.0',
+            ROUTE_TO='J01_J02,20.0',
+            LANE_CHANGE='true',
+            HIL_END_AFTER_M=110,
+            HIL_EGO_AT='%.2f,%.2f,%.4f' % lane_pose('END_J01_W_J01_0', 4.0),
+        ),
+    ),
     'emergency': dict(
         secs=150,
         end_s=5,
@@ -766,6 +802,8 @@ def main(names):
             failed += 1
             continue
         gt, plan = load(folder)
+        global CHANGING
+        CHANGING = spec['env'].get('LANE_CHANGE') == 'true'
         checks = common(gt, text) + switched_on(plan, spec['env']) + spec['check'](gt, plan, text)
         failed += sum(not ok for _, ok, _ in checks)
         if all(ok for _, ok, _ in checks) and not os.environ.get(

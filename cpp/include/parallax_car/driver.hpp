@@ -34,6 +34,7 @@ struct Settings {
   // junctions are crossed on the painted straight lane
   std::string map_file = "none", route_from = "none", route_to = "none";
   std::string signal_heads = "none";  // the map's heads of the approach: "ahead,left,height;..." (signal_map.hpp)
+  bool lane_change = false;  // change lanes on a road to be in the lane a turn needs (needs the side LiDAR, lane_change.hpp)
 };
 
 struct Command {
@@ -64,6 +65,7 @@ class Driver {
   bool camera(double fx, double fy, double cx, double cy, int height);
   void stereonet_depth(int64_t key, const cv::Mat& depth_mm);
   void lidar_scan(const std::vector<Point>& points, double stamp, double now);
+  void side_scan(const std::vector<Point>& points, double now);  // the blind-spot LiDAR: is the next lane free?
   void odometry(double x, double y, double heading, double speed, double now);
   void speedometer(double speed, double now);
   void lane_seen(const LaneMessage& lane, double now);
@@ -115,6 +117,10 @@ class Driver {
   void limit(double now, double& speed, std::string& reason, const std::optional<double>& cap) const;
   nlohmann::json status(double now, const Command& command, double gap, const std::optional<double>& cap);
   bool crossing() const { return junction_ && junction_->stage() == Stage::kCrossing; }
+  // following a held path: through a junction, or across to the next lane
+  bool held() const { return crossing() || (junction_ && junction_->changing()); }
+  void maybe_change_lane(double now);  // the route moves to the next lane on this road: start when there is room and the lane is free
+  void lane_change_done(double now);
 
   Settings set_;
   std::unique_ptr<Planner> planner_;
@@ -135,6 +141,11 @@ class Driver {
   mutable std::string lane_source_ = "camera";  // where the lane in use comes from
   LanePose pose_;  // where the car stands in its lane on the approach, for placing the map's path
   double speed_ = 0, angle_ = 0;
+  std::array<int, 2> side_clear_{0, 0};  // scans in a row that show the next lane free: [left, right]
+  double side_t_ = -1e9;                 // when the side LiDAR was last heard
+  bool changes_ok_ = true;               // false once a lane change on this road could not be done: the route keeps the lane
+  std::string change_note_;
+  nlohmann::json change_debug_;
   std::optional<StampedLane> lane_;
   std::optional<Odom> odom_;
   double odom_t_ = -1e9;

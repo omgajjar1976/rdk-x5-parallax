@@ -56,6 +56,10 @@ class Guide {
   // route planned on the way).
   explicit Guide(const Route& route, double start_offset = 0.0, double goal_offset = 0.0, double base = 0.0);
   const Route& route() const { return route_; }
+  // The lane the route moves to on the road the car is on (`lane`), or null when the route keeps that lane.
+  const MapLane* change_needed(const MapLane& lane) const;
+  // The same route from `target` on, once the car has changed lanes: `offset` metres along it, at odometer `odometer`.
+  Guide after_change(const MapLane& target, double offset, double odometer) const;
   std::pair<std::string, double> goal() const { return {route_.lanes.back()->road, goal_offset_}; }
   double base() const { return base_; }
   const GuideStep* current() const { return index_ < steps_.size() ? &steps_[index_] : nullptr; }

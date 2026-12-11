@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "parallax_car/car.hpp"
+#include "parallax_car/lane_change.hpp"
 #include "parallax_car/numeric.hpp"
 #include "parallax_car/replan.hpp"
 #include "parallax_car/stereo_geom.hpp"
@@ -55,9 +56,12 @@ void Driver::make_guide(const SignalTiming* timing, std::optional<double> t0) {
   const auto [lane, offset] = split(set_.route_from);
   const auto [road, goal] = split(set_.route_to);
   if (!map_) map_ = std::make_unique<RouteMap>(RouteMap::load(set_.map_file));
-  const auto route = map_->route(lane, offset, road, goal, {timing, t0, nullptr});
+  RouteConditions conditions{timing, t0, nullptr};
+  conditions.keep_lane = !set_.lane_change;  // a car that cannot change lanes keeps its own; one that can never turns round
+  conditions.no_uturn = set_.lane_change;
+  const auto route = map_->route(lane, offset, road, goal, conditions);
   if (!route) return;
-  if (timing)  // the car does not change lanes: a replanned route that needs it is no route
+  if (timing && !set_.lane_change)  // the car does not change lanes: a replanned route that needs it is no route
     for (const MapLink* link : route->links)
       if (!link) return;
   guide_.emplace(*route, offset, goal);
@@ -101,7 +105,9 @@ void Driver::replan_now(double now) {
     return;
   std::optional<Guide> fresh;
   const RouteConditions conditions{timing_ ? &*timing_ : nullptr, now, &speeds_};
-  switch (replan(*map_, *guide_, junction_->odometer(), junction_->last_line(), goal_, conditions, fresh)) {
+  const bool force = replan_for_ == "lane";  // the route needed a lane change that could not be made: the old route cannot be driven
+  switch (replan(*map_, *guide_, junction_->odometer(), junction_->last_line(), goal_, conditions, fresh,
+                 set_.lane_change && changes_ok_, force)) {
     case Replanned::kLater:
       return;
     case Replanned::kNoRoute:
@@ -190,13 +196,22 @@ void Driver::lidar_scan(const std::vector<Point>& points, double stamp, double n
   if (!lidar_) return;
   std::optional<LaneFit> fit;
   Path path;
-  if (crossing()) {
-    path = junction_->path_ahead();  // through the junction on the map: look along it
+  if (held()) {
+    path = junction_->path_ahead();  // through the junction on the map (or across to the next lane): look along it
     if (path.empty()) fit = junction_->virtual_lane();
   } else if (set_.steer) {
     fit = lane_in_use(now, stamp);
   }
   lidar_->see(nearest(points, fit, path), now, speed_);
+}
+
+void Driver::side_scan(const std::vector<Point>& points, double now) {
+  if (!set_.lane_change || !map_) return;
+  side_t_ = now;
+  for (int i = 0; i < 2; ++i) {
+    const int side = i == 0 ? 1 : -1;
+    side_clear_[static_cast<size_t>(i)] = side_blocked(points, side, 5.375) ? 0 : std::min(side_clear_[static_cast<size_t>(i)] + 1, 1000);
+  }
 }
 
 void Driver::odometry(double x, double y, double heading, double speed, double now) {
@@ -228,19 +243,27 @@ void Driver::lane_seen(const LaneMessage& lane, double now) {
                                 lane.stamp - light_t_ < kLightRecentS);
     junction_->see_arm(lane.arm);
     const bool was_crossing = junction_->stage() == Stage::kCrossing;
+    if (junction_->changing()) {
+      change_debug_ = {{"driven", round_to(junction_->change_driven(), 1)}, {"agree", junction_->change_agree()}};
+      if (lane.fit) change_debug_["cam"] = {round_to((*lane.fit)[0], 2), round_to((*lane.fit)[1], 3)};
+      const LaneFit v = junction_->virtual_lane();
+      change_debug_["held"] = {round_to(v[0], 2), round_to(v[1], 3)};
+    }
     junction_->see_lane(lane.fit);
+    if (junction_->take_change_done()) lane_change_done(now);
     if (was_crossing && junction_->stage() == Stage::kDone) {
       memory_.clear();  // the lane remembered is the one before the junction: the camera's new lane is not to be judged
                         // by it
       differing_ = 0;
       if (guide_) guide_->advance();  // that junction movement is complete
+      changes_ok_ = true;             // a lane change that could not be made was on the road just left
     }
   }
   const bool plausible = lane.fit && std::abs((*lane.fit)[0]) <= kPlausibleC0M &&
                          std::abs((*lane.fit)[1]) <= kPlausibleC1 &&
                          std::abs((*lane.fit)[1] + 20.0 * (*lane.fit)[2]) <= 1.3 * kPlausibleC1;
   if (plausible) {  // (an implausible fit is not a lane: as if the camera saw none, the memory if it has one steers)
-    verify_lane(*lane.fit, now);
+    if (!(junction_ && junction_->changing())) verify_lane(*lane.fit, now);  // (the lane moves under the car while it changes lanes)
     lane_ = StampedLane{*lane.fit, lane.stamp};
     see_pose(*lane.fit, now);
   }
@@ -330,9 +353,9 @@ void Driver::detections(int64_t key, double stamp, const std::vector<Detection>&
   arrived_ = std::array<double, 3>{now, now - stamp, now - previous};
   if (set_.steer) {  // "in our lane" follows the bend the car is steering into
     std::optional<LaneFit> fit =
-        crossing() ? std::optional<LaneFit>(junction_->virtual_lane()) : lane_in_use(now, stamp);
+        held() ? std::optional<LaneFit>(junction_->virtual_lane()) : lane_in_use(now, stamp);
     planner_->set_lane(fit);
-    planner_->set_path(crossing() ? junction_->path_ahead() : std::vector<std::array<double, 2>>{});
+    planner_->set_path(held() ? junction_->path_ahead() : std::vector<std::array<double, 2>>{});
   }
   planner_->see(objs, stamp, now);
   json list = json::array();
@@ -405,9 +428,54 @@ void Driver::read_light(const std::vector<Detection>& found, double stamp) {
   lamps_ = std::move(heads);
 }
 
+// The route moves to the next lane on this road (a turn needs it): start when the road ahead has room and the lane beside and behind is free.
+// Too late for it: the route is planned again to keep the lane (a turn round the block instead of a turn across).
+void Driver::maybe_change_lane(double now) {
+  if (!set_.lane_change || !junction_ || !guide_ || !map_ || !set_.steer) return;
+  if (junction_->changing() || junction_->stage() != Stage::kApproach) return;
+  const auto here = map_position(*guide_, junction_->odometer(), junction_->last_line());
+  if (!here) return;
+  const auto& [lane, offset] = *here;
+  const MapLane* target = guide_->change_needed(*lane);
+  if (!target) {
+    change_note_.clear();
+    return;
+  }
+  const double room = lane->length - lane->stop_back_m - offset;
+  if (room < kChangeAbortM) {  // too late to start one
+    changes_ok_ = false;
+    replan_for_ = "lane";
+    change_note_ = "no room to change lane";
+    return;
+  }
+  const int side = target->index > lane->index ? 1 : -1;
+  change_note_ = "waiting to change lane";
+  if (now - side_t_ > 0.5) return;  // no side LiDAR heard: never change
+  if (side_clear_[side > 0 ? 0 : 1] < kSideClearScans) return;
+  if (planner_ && planner_->mode() == Mode::kStopWait) return;  // standing for something: not now
+  const auto fit = lane_in_use(now);
+  if (!fit || lane_source_ == "map hold") return;  // the lane is measured by the camera
+  if (junction_->start_change(change_path(*fit, side, lane->width), lane->width / 2)) change_note_ = "changing lane";
+}
+
+// The camera's lane agrees with where the S led the car: the car is in the next lane. Its memory and route are of that lane from here.
+void Driver::lane_change_done(double now) {
+  memory_.clear();
+  differing_ = 0;
+  pose_.clear();
+  change_note_.clear();
+  if (!guide_ || !junction_) return;
+  const auto here = map_position(*guide_, junction_->odometer(), junction_->last_line());
+  if (!here) return;
+  const MapLane* target = guide_->change_needed(*here->first);
+  if (target) guide_.emplace(guide_->after_change(*target, here->second, junction_->odometer()));
+  (void)now;
+}
+
 std::pair<Command, json> Driver::step(double now) {
   if (junction_) {
     if (guide_) replan_now(now);
+    maybe_change_lane(now);
     expect_line();
   }
   const Decision decision = planner_->decide(now);
@@ -427,11 +495,11 @@ void Driver::steer(double now, double& speed, std::string& reason, double& angle
   angle = 0.0;
   if (!set_.steer) return;
   std::optional<double> found;
-  if (crossing()) {                                                        // no paint to see: follow the held line
+  if (held()) {                                                            // no paint to see: follow the held line
     lane_source_ = "camera";                                               // (the path is the lane: no hold speed)
     found = junction_->path_steering(speed_);                              // the map's path: pure pursuit on it
     if (!found) found = steering(junction_->virtual_lane(), 0.0, speed_);  // a painted straight lane held instead
-    if (reason == "clear" || reason == "cruise") reason = "crossing junction";
+    if (reason == "clear" || reason == "cruise") reason = junction_->changing() ? "lane change" : "crossing junction";
   } else {
     const auto fit = lane_in_use(now);
     if (fit) found = steering(*fit, 0.0, speed_);
@@ -478,6 +546,13 @@ void Driver::limit(double now, double& speed, std::string& reason, const std::op
              : junction_->stage() == Stage::kCrossing ? "turn"
                                                       : "stop line";
     if (junction_->stage() == Stage::kWaiting && now - light_t_ > kLightUnseenS) reason = "no light visible";
+  }
+  if (junction_ && junction_->changing()) {  // across to the next lane: slowly, as the S's sideways acceleration allows
+    const double allowed = std::min(kChangeSpeedMps, junction_->curve_speed_cap().value_or(kChangeSpeedMps));
+    if (allowed < speed) {
+      speed = allowed;
+      reason = "lane change";
+    }
   }
   if (const auto slow = glide(now); slow && *slow < speed) {
     speed = *slow;
@@ -531,6 +606,9 @@ json Driver::head_rois() const {
 }
 
 json Driver::held_line() const {
+  // across to the next lane, past the middle of the S: the camera's tracker holds the old lane's paint; it starts again from the new lane
+  if (junction_ && junction_->changing() && junction_->change_driven() >= kChangeLenM * 0.5)
+    return rounded_list(junction_->virtual_lane(), 3);
   if (!(junction_ && junction_->has_line() && crossing())) return nullptr;
   return rounded_list(junction_->virtual_lane(), 3);
 }
@@ -575,6 +653,8 @@ json Driver::status(double now, const Command& command, double gap, const std::o
       {"held", held_line()},
       {"heads", head_rois()},
       {"indicator", indicator()},
+      {"lane_change_debug", change_debug_},
+      {"lane_change", junction_ && junction_->changing() ? json("moving") : change_note_.empty() ? json(nullptr) : json(change_note_)},
       {"map", map_status()},
       {"signal", told(now) ? json::array({told(now)->colour, std::round(told(now)->left * 10) / 10}) : json(nullptr)},
       {"light", junction_ ? json(lamp_name(signal_.state())) : json(nullptr)},

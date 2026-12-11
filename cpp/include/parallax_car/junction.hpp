@@ -113,6 +113,17 @@ class Crossing {
   // path.
   std::optional<double> path_steering(double speed) const;
   std::optional<double> speed_cap();
+  // A lane change on the road (lane_change.hpp): the car follows `path` (car frame, from change_path) in place of the painted lane, as
+  // through a junction, until the camera's lane agrees with it. Only while approaching a junction and no path is held.
+  bool start_change(const std::vector<std::array<double, 2>>& path, double half);
+  bool changing() const { return changing_; }
+  bool take_change_done() {  // true once, after a lane change has ended
+    const bool done = changed_;
+    changed_ = false;
+    return done;
+  }
+  double change_driven() const { return odo_ - change_start_; }
+  int change_agree() const { return agree_; }
   // The speed the bend of the held path ahead allows, or nothing on a straight one or without a path.
   std::optional<double> curve_speed_cap() const;
 
@@ -170,11 +181,15 @@ class Crossing {
   void commit();  // the front is past the line: a rolling car goes in; any car 2 m past it clears the junction,
                   // whatever the light
   void start_crossing();
+  void see_change_lane(const std::optional<LaneFit>& fit);
+  void finish_change();
   double speed_ = 0, t_ = 0;
   bool rolling_ = false, emergency_ = false;
   LightWatch watch_;
   double start_ = 0;
   int agree_ = 0;
+  bool changing_ = false, changed_ = false;  // a lane change on the road is under way / has just ended
+  double change_start_ = 0;                  // the odometer when it began
   double handover_m_ = 30.0;  // driven this far into the crossing, the camera's lane may be taken over
 };
 

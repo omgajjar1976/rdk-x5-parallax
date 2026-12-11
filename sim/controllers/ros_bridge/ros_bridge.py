@@ -103,6 +103,11 @@ lidar = d.getDevice('front_lidar')  # None in worlds without it
 if lidar:
     lidar.enable(100)
 next_lidar = 0.0
+side_lidar = d.getDevice('side_lidar')  # the blind spot, for lane changes; None in worlds without it
+if side_lidar:
+    side_lidar.enable(100)
+next_side = 0.0
+SIDE_X_M, SIDE_Z_M = 1.0, 1.8  # ego_car.SIDE_LIDAR_X_M / _Z_M
 
 rclpy.init()
 node = rclpy.create_node('webots_hil_bridge')
@@ -118,6 +123,7 @@ pub_info = {k: node.create_publisher(CameraInfo, f'/hil/stereo/{k}/camera_info',
 pub_clock = node.create_publisher(Clock, '/clock', 10)
 pub_wheels = node.create_publisher(JointState, '/hil/ego/wheels', 10)
 pub_lidar = node.create_publisher(PointCloud2, '/hil/lidar/points', qos_profile_sensor_data)
+pub_side = node.create_publisher(PointCloud2, '/hil/lidar_side/points', qos_profile_sensor_data)
 pub_imu = node.create_publisher(Imu, '/hil/ego/imu', 10)
 pub_speed = node.create_publisher(
     Float32, '/hil/ego/speed', 10
@@ -280,6 +286,24 @@ while True:
                 ]
                 pc.data = array.array('B', pts.tobytes())
                 pub_lidar.publish(pc)
+        if side_lidar and t + 1e-9 >= next_side:
+            next_side = t + 0.1
+            ranges = side_lidar.getRangeImage()
+            if ranges:
+                r = np.array(ranges, dtype=np.float32).reshape(
+                    side_lidar.getNumberOfLayers(), side_lidar.getHorizontalResolution()
+                )
+                r[r >= side_lidar.getMaxRange() - 0.05] = np.inf
+                pts = points_from_ranges(r, side_lidar.getFov(), side_lidar.getVerticalFov(), SIDE_X_M, SIDE_Z_M)
+                pts = pts[(pts[:, 2] > 0.15) & (np.abs(pts[:, 1]) < 14.0) & (pts[:, 0] > -40.0) & (pts[:, 0] < 25.0)]  # the road is not sent
+                pc = PointCloud2()
+                pc.header.stamp, pc.header.frame_id = stamp, 'rear_axle'
+                pc.height, pc.width, pc.point_step, pc.row_step, pc.is_dense = 1, len(pts), 12, 12 * len(pts), True
+                pc.fields = [
+                    PointField(name=n, offset=4 * i, datatype=PointField.FLOAT32, count=1) for i, n in enumerate('xyz')
+                ]
+                pc.data = array.array('B', pts.tobytes())
+                pub_side.publish(pc)
         angles = [w.getValue() for w in wheel_dev]
         if all(math.isfinite(a) for a in angles):
             j = JointState()

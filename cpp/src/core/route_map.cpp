@@ -128,7 +128,7 @@ double speed_on(const MapLane& lane, const RouteConditions& now) {
 std::vector<RouteMap::Move> RouteMap::moves(const MapLane& lane, double arrive, const RouteConditions& now) const {
   std::vector<Move> out;
   for (const MapLink& link : next_.at(lane.id)) {
-    if (now.keep_lane && link.dir == "t") continue;
+    if ((now.keep_lane || now.no_uturn) && link.dir == "t") continue;
     const MapLane& nxt = lanes_.at(link.to);
     const double speed = speed_on(nxt, now);
     double wait = 0.0;
@@ -190,7 +190,11 @@ std::optional<Route> RouteMap::route(const std::string& start_lane, double start
     }
   };
   const double remainder = std::max(0.0, start.length - start_offset) / speed_on(start, now);
-  for (const Move& m : moves(start, remainder, now))
+  // on the road the car stands on, a lane change needs room before the stop line
+  const double start_room = start.length - start.stop_back_m - start_offset;
+  RouteConditions start_now = now;
+  if (start_room < kChangeRoomM) start_now.keep_lane = true;
+  for (const Move& m : moves(start, remainder, start_now))
     push({m.to, m.link != nullptr}, remainder + m.cost, kStart, m.link);
   std::set<State> done;
   while (!queue.empty()) {
@@ -219,7 +223,7 @@ std::optional<Route> RouteMap::route(const std::string& start_lane, double start
   if (start.road == goal_road && goal_offset >= start_offset) {  // ahead on the road we are on, no junction in between
     for (const MapLane* lane : road_lanes_.at(goal_road)) {
       const int changes = std::abs(lane->index - start.index);
-      if (changes && (now.keep_lane || start.length < kLaneChangeMinM)) continue;
+      if (changes && (now.keep_lane || start.length < kLaneChangeMinM || start_room < kChangeRoomM)) continue;
       const double reach = (goal_offset - start_offset) / speed_on(start, now) + changes * kLaneChangeCostS;
       if (!best || reach < best->reach) best = Best{reach, {lane->id, false}, true};
     }

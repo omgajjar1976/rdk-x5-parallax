@@ -12,6 +12,9 @@ TURN_COST_S = {'s': 0.0, 'R': 0.5, 'r': 2.0, 'L': 3.0, 'l': 4.0, 't': 30.0}
 LANE_CHANGE_COST_S = 4.0
 FAR_LANE_COST_S = 1.0  # a turn into the farther lane of the new road: taken only when it leads somewhere better
 LANE_CHANGE_MIN_M = 30.0  # a road shorter than this offers no lane change
+CHANGE_ROOM_M = (
+    32.0  # a lane change on the road the car stands on needs this much road ahead of it before the stop line
+)
 
 
 def along(shape, s):
@@ -136,11 +139,11 @@ class RouteMap:
         )
         return 0.0 if wait is None else wait
 
-    def _moves(self, lane, arrive=0.0, timing=None, t0=None, speeds=None, keep_lane=False):
+    def _moves(self, lane, arrive=0.0, timing=None, t0=None, speeds=None, keep_lane=False, no_uturn=False):
         """-> [(lane id, connection or None for a lane change, cost of the move incl. the whole next lane)] from the END of lane."""
         out = []
         for link in self.next[lane.id]:
-            if keep_lane and link.dir == 't':
+            if (keep_lane or no_uturn) and link.dir == 't':
                 continue
             nxt = self.lanes[link.to]
             speed = self._speed(nxt, speeds)
@@ -169,7 +172,16 @@ class RouteMap:
         return total - (route.lanes[-1].length - goal_offset) / self._speed(route.lanes[-1], speeds)
 
     def route(
-        self, start_lane, start_offset, goal_road, goal_offset, timing=None, t0=None, speeds=None, keep_lane=False
+        self,
+        start_lane,
+        start_offset,
+        goal_road,
+        goal_offset,
+        timing=None,
+        t0=None,
+        speeds=None,
+        keep_lane=False,
+        no_uturn=False,
     ):
         """Cheapest Route from `start_lane` at `start_offset` m to `goal_offset` m along road `goal_road` (any lane), or None.
         timing (signal_timing.SignalTiming): count the wait at each signal, for setting off at time t0 (average without t0).
@@ -192,7 +204,12 @@ class RouteMap:
                 heapq.heappush(queue, (total, state))
 
         remainder = max(0.0, start.length - start_offset) / self._speed(start, speeds)
-        for to_id, link, extra in self._moves(start, remainder, timing, t0, speeds, keep_lane):
+        start_room = (
+            start.length - start.stop_back_m - start_offset
+        )  # a lane change here needs room before the stop line
+        for to_id, link, extra in self._moves(
+            start, remainder, timing, t0, speeds, keep_lane or start_room < CHANGE_ROOM_M, no_uturn
+        ):
             push((to_id, link is not None), remainder + extra, START, link)
         done = set()
         while queue:
@@ -201,7 +218,7 @@ class RouteMap:
                 continue
             done.add(state)
             lane_id, passed = state
-            for to_id, link, extra in self._moves(self.lanes[lane_id], c, timing, t0, speeds, keep_lane):
+            for to_id, link, extra in self._moves(self.lanes[lane_id], c, timing, t0, speeds, keep_lane, no_uturn):
                 nxt = (to_id, passed or link is not None)
                 if nxt not in done:
                     push(nxt, c + extra, state, link)
@@ -218,7 +235,7 @@ class RouteMap:
         ):  # ahead on the road we are on, no junction in between
             for lane in self.road_lanes[goal_road]:
                 changes = abs(lane.index - start.index)
-                if changes and (keep_lane or start.length < LANE_CHANGE_MIN_M):
+                if changes and (keep_lane or start.length < LANE_CHANGE_MIN_M or start_room < CHANGE_ROOM_M):
                     continue
                 reach = (goal_offset - start_offset) / self._speed(start, speeds) + changes * LANE_CHANGE_COST_S
                 if best is None or reach < best[0]:

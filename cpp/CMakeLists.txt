@@ -35,6 +35,7 @@ add_library(parallax_core STATIC
   src/core/guidance.cpp
   src/core/junction.cpp
   src/core/junction_vision.cpp
+  src/core/lane_change.cpp
   src/core/lane_geom.cpp
   src/core/lidar_geom.cpp
   src/core/odometry.cpp

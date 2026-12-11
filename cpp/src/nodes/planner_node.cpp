@@ -46,12 +46,17 @@ class PlannerNode : public rclcpp::Node {
     set.map_file = declare_parameter("map_file", set.map_file);
     set.route_from = declare_parameter("route_from", set.route_from);
     set.route_to = declare_parameter("route_to", set.route_to);
+    set.lane_change = declare_parameter("lane_change", set.lane_change);
     driver_ = std::make_unique<Driver>(set);
 
     if (set.use_lidar)  // no LiDAR publishing = no effect
       lidar_ = create_subscription<sensor_msgs::msg::PointCloud2>(
           "/hil/lidar/points", rclcpp::SensorDataQoS(),
           [this](const sensor_msgs::msg::PointCloud2& m) { on_lidar(m); });
+    if (set.lane_change)  // the blind-spot LiDAR: without it (or without this setting) the car never changes lanes
+      side_ = create_subscription<sensor_msgs::msg::PointCloud2>(
+          "/hil/lidar_side/points", rclcpp::SensorDataQoS(),
+          [this](const sensor_msgs::msg::PointCloud2& m) { on_side(m); });
     if (set.use_odom)
       odom_ = create_subscription<nav_msgs::msg::Odometry>("/hil/odom", 50,
                                                            [this](const nav_msgs::msg::Odometry& m) { on_odom(m); });
@@ -103,6 +108,12 @@ class PlannerNode : public rclcpp::Node {
     const cv::Mat depth(static_cast<int>(m.height), static_cast<int>(m.width), CV_16U,
                         const_cast<uint8_t*>(m.data.data()), m.step);
     driver_->stereonet_depth(stamp_key(m.header.stamp), depth);
+  }
+
+  void on_side(const sensor_msgs::msg::PointCloud2& m) {
+    std::vector<Point> points(m.data.size() / m.point_step);
+    for (size_t i = 0; i < points.size(); ++i) std::memcpy(&points[i], m.data.data() + i * m.point_step, sizeof(Point));
+    driver_->side_scan(points, now().seconds());
   }
 
   void on_lidar(const sensor_msgs::msg::PointCloud2& m) {
@@ -169,7 +180,7 @@ class PlannerNode : public rclcpp::Node {
   std::optional<builtin_interfaces::msg::Time> source_stamp_;
   std::string reason_;
   std::optional<Stage> stage_;
-  rclcpp::Subscription<sensor_msgs::msg::PointCloud2>::SharedPtr lidar_;
+  rclcpp::Subscription<sensor_msgs::msg::PointCloud2>::SharedPtr lidar_, side_;
   rclcpp::Subscription<nav_msgs::msg::Odometry>::SharedPtr odom_;
   rclcpp::Subscription<String>::SharedPtr lane_, plan_, traffic_, destination_;
   rclcpp::Subscription<sensor_msgs::msg::CameraInfo>::SharedPtr info_;

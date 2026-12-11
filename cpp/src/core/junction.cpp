@@ -1,4 +1,5 @@
 #include "parallax_car/junction.hpp"
+#include "parallax_car/lane_change.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -152,6 +153,7 @@ void Crossing::reset() {
   line_.reset();
   map_path_.reset();
   path_.clear();
+  changing_ = false;
   path_half_ = 0.0;
   start_ = 0.0;
   agree_ = 0;
@@ -335,7 +337,45 @@ static double handover_after(const std::vector<std::array<double, 2>>& path) {
   return std::min(kHandoverFromM, end_m + kHandoverAfterTurnM);
 }
 
+bool Crossing::start_change(const std::vector<std::array<double, 2>>& path, double half) {
+  if (stage_ != Stage::kApproach || changing_ || !path_.empty() || path.size() < 3) return false;
+  const double cc = std::cos(th_), ss = std::sin(th_);  // kept in the dead-reckoning frame, valid however the car moves on
+  path_.clear();
+  for (const auto& p : path) path_.push_back({x_ + cc * p[0] - ss * p[1], y_ + ss * p[0] + cc * p[1]});
+  path_half_ = half;
+  changing_ = true;
+  change_start_ = odo_;
+  agree_ = 0;
+  return true;
+}
+
+void Crossing::finish_change() {
+  path_.clear();
+  changing_ = false;
+  changed_ = true;
+}
+
+// The held S ends: when the camera's lane agrees with where it has led the car, the camera's lane is steered by again.
+void Crossing::see_change_lane(const std::optional<LaneFit>& fit) {
+  const double driven = odo_ - change_start_;
+  if (driven > kChangeLenM + kChangeSettleM + 12.0) {  // never agreed: let go of the path all the same, the lane memory carries on
+    finish_change();
+    return;
+  }
+  if (driven < kChangeLenM + kChangeSettleM) {
+    agree_ = 0;
+    return;
+  }
+  if (!fit) return;
+  const LaneFit v = virtual_lane();
+  const bool same = std::abs(centre_y(*fit, 10.0) - centre_y(v, 10.0)) < 1.2 &&
+                    std::abs((*fit)[1] + 20.0 * (*fit)[2] - v[1]) < kHandoverHeading;
+  agree_ = same ? agree_ + 1 : 0;
+  if (agree_ >= kHandoverCount) finish_change();
+}
+
 void Crossing::start_crossing() {
+  if (changing_) finish_change();  // (a lane change never reaches the junction; if it did, the path of the junction takes over)
   if (map_path_) {  // the map's path through the junction, in the dead-reckoning frame
     path_half_ = map_path_->second;
     path_ = map_path_->first;
@@ -478,6 +518,10 @@ LaneFit Crossing::virtual_lane() const {
 }
 
 void Crossing::see_lane(const std::optional<LaneFit>& fit) {
+  if (changing_) {
+    see_change_lane(fit);
+    return;
+  }
   if (stage_ != Stage::kCrossing) return;
   if (odo_ - start_ > kCrossMaxM) {
     enter(Stage::kLost);

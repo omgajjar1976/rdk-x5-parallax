@@ -7,6 +7,8 @@ fit); the map knows how far the lane's end is behind the line (stop_back_m) and 
 
 import math
 
+from route_map import Route
+
 FOLLOW_M = 40.0  # the lane after the junction is added to the path this far
 TURN_RADIUS_M = (
     7.0  # the tightest turn the guide asks for: 1.3 times what the car can steer (5.5 m: wheelbase 3.0 m, 0.5 rad)
@@ -115,6 +117,24 @@ class Guide:
         if last_line is None:
             return None
         return last_line + Guide.transit_m(behind) + to_line
+
+    def change_needed(self, lane):
+        """The lane the route moves to on the road the car is on (`lane`), or None when the route keeps that lane."""
+        lanes = self.route.lanes
+        for k, x in enumerate(lanes):
+            if x is lane:
+                return (
+                    lanes[k + 1]
+                    if k < len(self.route.links) and self.route.links[k] is None and k + 1 < len(lanes)
+                    else None
+                )
+        return None
+
+    def after_change(self, target, offset, odometer):
+        """The same route from `target` on, once the car has changed lanes: `offset` metres along it, at odometer `odometer`."""
+        k = next(i for i, x in enumerate(self.route.lanes) if x is target)
+        rest = Route(self.route.lanes[k:], self.route.links[k:], self.route.cost_s, self.route.length_m)
+        return Guide(rest, offset, self.goal_offset, base=odometer)
 
     def current(self):
         """The next junction movement, or None when the route has no more (the destination is on this road)."""

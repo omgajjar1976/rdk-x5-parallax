@@ -13,17 +13,19 @@ std::optional<std::pair<const MapLane*, double>> map_position(const Guide& guide
 }
 
 Replanned replan(const RouteMap& map, const Guide& guide, double odometer, const std::optional<double>& last_line,
-                 const std::pair<std::string, double>& goal, const RouteConditions& now, std::optional<Guide>& out) {
+                 const std::pair<std::string, double>& goal, const RouteConditions& now, std::optional<Guide>& out,
+                 bool allow_change, bool force) {
   const auto here = map_position(guide, odometer, last_line);
   if (!here) return Replanned::kLater;
   const auto [lane, offset] = *here;
   if (lane->stop_back_m > 0 && guide.current() && lane->length - lane->stop_back_m - offset < kDecideBeforeM)
     return Replanned::kLater;
   RouteConditions conditions = now;
-  conditions.keep_lane = true;
+  conditions.keep_lane = !allow_change;
+  conditions.no_uturn = true;
   const auto found = map.route(lane->id, offset, goal.first, goal.second, conditions);
   if (!found) return Replanned::kNoRoute;
-  if (goal == guide.goal()) {
+  if (goal == guide.goal() && !force) {
     const Route& old = guide.route();
     const size_t from = std::find(old.lanes.begin(), old.lanes.end(), lane) - old.lanes.begin();
     Route rest;

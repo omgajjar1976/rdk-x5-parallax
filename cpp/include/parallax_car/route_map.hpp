@@ -54,11 +54,15 @@ struct Route {
 
 // What the search knows beyond the map: the junctions' timetable (with the time the car sets off, else the average wait
 // is counted) and what traffic is making on roads that are slower than their limit.
+// A lane change on the road the car stands on needs this much road ahead of it before the stop line (lane_change.hpp).
+constexpr double kChangeRoomM = 32.0;
+
 struct RouteConditions {
   const SignalTiming* timing = nullptr;
   std::optional<double> t0;
   const std::map<std::string, double>* speeds = nullptr;
   bool keep_lane = false;  // a route the car can drive as it is: no lane change and no u-turn
+  bool no_uturn = false;   // lane changes allowed, u-turns not (a car that can change lanes but not turn round)
 };
 
 class RouteMap {

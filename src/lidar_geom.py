@@ -109,13 +109,13 @@ class Guard:
         return math.inf, None  # moving, or not yet known: the camera's following handles it
 
 
-def points_from_ranges(ranges, fov_h, fov_v):
+def points_from_ranges(ranges, fov_h, fov_v, x_m=LIDAR_X_M, z_m=LIDAR_Z_M):
     """A (layers, columns) range image of the mounted LiDAR -> (N, 3) points in the car frame; columns run left to right,
-    layers top to bottom. Missing returns (inf) are dropped."""
+    layers top to bottom. Missing returns (inf) are dropped. x_m, z_m: where the LiDAR is (the front one by default)."""
     layers, cols = ranges.shape
     el = np.linspace(fov_v / 2, -fov_v / 2, layers)[:, None]
     az = np.linspace(fov_h / 2, -fov_h / 2, cols)[None, :]
     ok = np.isfinite(ranges)
     r = np.where(ok, ranges, 0.0)
-    p = np.stack([LIDAR_X_M + r * np.cos(el) * np.cos(az), r * np.cos(el) * np.sin(az), LIDAR_Z_M + r * np.sin(el)], -1)
+    p = np.stack([x_m + r * np.cos(el) * np.cos(az), r * np.cos(el) * np.sin(az), z_m + r * np.sin(el)], -1)
     return p[ok].astype(np.float32)

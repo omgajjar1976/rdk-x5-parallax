@@ -52,7 +52,7 @@ grep -q 'controller "ros_bridge"' worlds/rdk_$W.wbt || { echo "world not built f
 if [ $TARGET = laptop ]; then
   standin/run_stack.sh "$SECS" > "$OUT/board.log" 2>&1 &
 else
-  ARGS="yolo:=true drive:=true dds:=cyclonedds_board_$([ "${LINK:-usb}" = eth ] && echo eth || echo usb).xml cam_height:=${CAM_HEIGHT:-0.0}${MODEL:+ model:=$MODEL}${LANE_MODEL:+ lane_model:=$LANE_MODEL}${LANE_BLACKOUT:+ lane_blackout:=$LANE_BLACKOUT}${NET_CHECK:+ net_check_m:=$NET_CHECK}${STOP_LINE:+ stop_line:=$STOP_LINE}${SIGNAL_HEADS:+ signal_heads:=$SIGNAL_HEADS}${ROUTE_FROM:+ map_file:=\$HOME/$BOARD_DIR/config/maps/${W}_map.json route_from:=$ROUTE_FROM route_to:=$ROUTE_TO}${USE_ODOM:+ use_odom:=$USE_ODOM}${USE_LIDAR:+ use_lidar:=$USE_LIDAR} steer:=${STEER:-false} lane_cam_height:=$([ "${STEER:-false}" = true ] && echo 1.70 || echo 0.0) lane_width:=$LANE_WIDTH"
+  ARGS="yolo:=true drive:=true dds:=cyclonedds_board_$([ "${LINK:-usb}" = eth ] && echo eth || echo usb).xml cam_height:=${CAM_HEIGHT:-0.0}${MODEL:+ model:=$MODEL}${LANE_MODEL:+ lane_model:=$LANE_MODEL}${LANE_BLACKOUT:+ lane_blackout:=$LANE_BLACKOUT}${NET_CHECK:+ net_check_m:=$NET_CHECK}${STOP_LINE:+ stop_line:=$STOP_LINE}${SIGNAL_HEADS:+ signal_heads:=$SIGNAL_HEADS}${ROUTE_FROM:+ map_file:=\$HOME/$BOARD_DIR/config/maps/${W}_map.json route_from:=$ROUTE_FROM route_to:=$ROUTE_TO}${USE_ODOM:+ use_odom:=$USE_ODOM}${USE_LIDAR:+ use_lidar:=$USE_LIDAR}${LANE_CHANGE:+ lane_change:=$LANE_CHANGE} steer:=${STEER:-false} lane_cam_height:=$([ "${STEER:-false}" = true ] && echo 1.70 || echo 0.0) lane_width:=$LANE_WIDTH"
   echo "$ARGS" > "$OUT/launch_args.txt"
   ssh "$BOARD_HOST" "source /opt/tros/humble/setup.bash; cd /dev/shm; ${LAUNCH/ros2 launch/timeout -s INT $SECS ros2 launch} $ARGS" > "$OUT/board.log" 2>&1 &
 fi

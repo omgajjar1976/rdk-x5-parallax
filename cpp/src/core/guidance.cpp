@@ -5,6 +5,26 @@
 
 namespace parallax {
 
+const MapLane* Guide::change_needed(const MapLane& lane) const {
+  const auto& lanes = route_.lanes;
+  const auto it = std::find(lanes.begin(), lanes.end(), &lane);
+  if (it == lanes.end()) return nullptr;
+  const size_t k = static_cast<size_t>(it - lanes.begin());
+  return k < route_.links.size() && route_.links[k] == nullptr && k + 1 < lanes.size() ? lanes[k + 1] : nullptr;
+}
+
+Guide Guide::after_change(const MapLane& target, double offset, double odometer) const {
+  const auto& lanes = route_.lanes;
+  const size_t k = static_cast<size_t>(std::find(lanes.begin(), lanes.end(), &target) - lanes.begin());
+  Route rest;
+  rest.lanes.assign(lanes.begin() + static_cast<long>(k), lanes.end());
+  rest.links.assign(route_.links.begin() + static_cast<long>(std::min(k, route_.links.size())), route_.links.end());
+  rest.cost_s = route_.cost_s;
+  rest.length_m = route_.length_m;
+  return Guide(rest, offset, goal_offset_, odometer);
+}
+
+
 namespace {
 constexpr double kFollowM = 40.0;  // the lane after the junction is added to the path this far
 constexpr double kTurnRadiusM =
