@@ -1,0 +1,4 @@
+#!/bin/bash
+# Is the board still usable? A new SSH connection must get its greeting within 15 s. This is what stopped working when
+# the board ran out of memory (5 Dec). Run by the watchdog service; exit 0 = alive.
+exec timeout 15 bash -c 'exec 3<>/dev/tcp/127.0.0.1/22 && IFS= read -r -t 12 greeting <&3 && [[ $greeting == SSH-* ]]'
