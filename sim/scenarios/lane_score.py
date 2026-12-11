@@ -2,6 +2,7 @@
 """How well a drive kept its lane (scoring only, from ground truth):  scenarios/lane_score.py data/drive/<run> [...]
 Offset = distance of a point of the car from the true centre of its route's lane, left positive. The route is the city
 test route: one lap of the inner lane, straight on at every junction."""
+
 import json
 import os
 import sys
@@ -20,8 +21,11 @@ LOOP = ['1', '-2', '3', '-4', '-5', '-6', '-7', '-0', '1']
 
 
 def route_path():
-    via = {(c.get('from'), c.get('to')): c.get('via') for c in ET.parse(NET).getroot().iter('connection')
-           if c.get('fromLane') == '1' and c.get('toLane') == '1'}
+    via = {
+        (c.get('from'), c.get('to')): c.get('via')
+        for c in ET.parse(NET).getroot().iter('connection')
+        if c.get('fromLane') == '1' and c.get('toLane') == '1'
+    }
     ids = []
     for a, b in zip(LOOP, LOOP[1:]):
         ids += [f'{a}_1', via[a, b]]
@@ -48,11 +52,15 @@ def score(run, path):
             if 0 < i < len(path) - 1:
                 out[name].append(d)
                 far = max(far, i)
-    print(f'{run}: travelled to route point {far * 0.1:.0f} of {len(path) * 0.1:.0f} m | ends at x {G[-1]["x"]:.1f} y {G[-1]["y"]:.1f}')
+    print(
+        f'{run}: travelled to route point {far * 0.1:.0f} of {len(path) * 0.1:.0f} m | ends at x {G[-1]["x"]:.1f} y {G[-1]["y"]:.1f}'
+    )
     for name, d in out.items():
         d = np.abs(d)
-        print(f'  {name:5s} axle/end offset: median {np.median(d):.2f} m | p95 {np.percentile(d, 95):.2f} | max {d.max():.2f} | '
-              f'wheels over a line (offset > {HALF_LANE - HALF_CAR:.2f} m): {100 * np.mean(d > HALF_LANE - HALF_CAR):.1f} % of moving frames')
+        print(
+            f'  {name:5s} axle/end offset: median {np.median(d):.2f} m | p95 {np.percentile(d, 95):.2f} | max {d.max():.2f} | '
+            f'wheels over a line (offset > {HALF_LANE - HALF_CAR:.2f} m): {100 * np.mean(d > HALF_LANE - HALF_CAR):.1f} % of moving frames'
+        )
 
 
 if __name__ == '__main__':

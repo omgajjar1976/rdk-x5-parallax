@@ -10,19 +10,21 @@ stop in (v * 0.45 s + v^2 / (2 * 4.0 m/s^2) + 0.5 m), AND before that we had not
 beside the lane (sped_past). The first alone is not enough: board seed 56, the car had sped up past a waiting person.
 Every collision is still counted and listed.
 Reported only: full brakes above 1 m/s, hardest deceleration."""
+
 import bisect, json, math, os, sys
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import run_metrics
 import score_drive as sd
 
-ZONE_M, LANE_M, CAUTION_MPS, TOL_MPS, REACT_S = 3.0, 1.4, 1.5, 1.0, 1.5      # the planner's caution rule, with slack
+ZONE_M, LANE_M, CAUTION_MPS, TOL_MPS, REACT_S = 3.0, 1.4, 1.5, 1.0, 1.5  # the planner's caution rule, with slack
 
 
 def sped_past(G, who, until):
     """Did we have time to slow for `who` and not do it? True if, when they stepped into our lane (before `until`), they had
     already been beside it ahead of us for REACT_S and we were still faster than allowed just before: the speed gentle
     braking can stop from at that gap, at least walking pace."""
-    since, fast = None, []                       # since when they have been beside the lane ahead; recent (t, too fast)
+    since, fast = None, []  # since when they have been beside the lane ahead; recent (t, too fast)
     for g in G:
         if g['t'] > until:
             break
@@ -32,7 +34,7 @@ def sped_past(G, who, until):
             continue
         f, l = sd.local(g, a[0]['x'], a[0]['y'])
         gap, off = f - sd.FRONT, abs(l)
-        if off <= LANE_M and 0 < gap < 40:       # they are in: judge how we were coming at them just before
+        if off <= LANE_M and 0 < gap < 40:  # they are in: judge how we were coming at them just before
             return since is not None and g['t'] - since >= REACT_S and any(x for t, x in fast if g['t'] - t <= 0.5)
         if off - sd.PED_R < ZONE_M and -0.5 < gap < 15:
             since = g['t'] if since is None else since
@@ -88,13 +90,25 @@ def judge(d):
         fails.append('stuck')
     if m['false_slow']:
         fails.append('false-slow')
-    return {'run': os.path.basename(d), 'fails': fails, 'unavoidable': unavoidable, 'dives': len(dives), 'collisions': len(r['collisions']),
-            'person_min': None if ped_min is None else round(ped_min, 2), 'vehicle_min': None if veh_min is None else round(veh_min, 2),
-            'full_brakes': hard, 'hardest': round(decel, 2), 'end_gap': round(min(sd.gap_ahead(end)[0], 99), 2), 'sim_s': round(r['sim_s'], 1)}
+    return {
+        'run': os.path.basename(d),
+        'fails': fails,
+        'unavoidable': unavoidable,
+        'dives': len(dives),
+        'collisions': len(r['collisions']),
+        'person_min': None if ped_min is None else round(ped_min, 2),
+        'vehicle_min': None if veh_min is None else round(veh_min, 2),
+        'full_brakes': hard,
+        'hardest': round(decel, 2),
+        'end_gap': round(min(sd.gap_ahead(end)[0], 99), 2),
+        'sim_s': round(r['sim_s'], 1),
+    }
 
 
 if __name__ == '__main__':
     for d in sys.argv[1:]:
         x = judge(d)
-        print(f"{x['run']:26s} {'PASS' if not x['fails'] else 'FAIL ' + ','.join(x['fails']):22s} person min {x['person_min']} | vehicle min {x['vehicle_min']} "
-              f"| full brakes {x['full_brakes']} | hardest {x['hardest']} | ends {x['end_gap']} m{' | UNAVOIDABLE case' if x['unavoidable'] else ''}")
+        print(
+            f'{x["run"]:26s} {"PASS" if not x["fails"] else "FAIL " + ",".join(x["fails"]):22s} person min {x["person_min"]} | vehicle min {x["vehicle_min"]} '
+            f'| full brakes {x["full_brakes"]} | hardest {x["hardest"]} | ends {x["end_gap"]} m{" | UNAVOIDABLE case" if x["unavoidable"] else ""}'
+        )
