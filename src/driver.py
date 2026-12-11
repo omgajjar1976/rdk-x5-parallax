@@ -37,6 +37,8 @@ Settings = namedtuple(
     'cruise_mps cam_height_m steer stop_line use_lidar use_odom net_check_m signal_heads map_file route_from route_to',
     defaults=('none', 'none', 'none', 'none'),
 )
+INDICATE_M = 30.0  # the turn indicator starts this far before the stop line
+
 Command = namedtuple('Command', 'speed steer reason')
 Detection = namedtuple('Detection', 'cls box z lamp')  # box = (x, y, w, h) px; lamp = colour code or None
 
@@ -553,6 +555,19 @@ class Driver:
             'object_speed': _rounded(self.lidar.object_speed, 1),
         }
 
+    def indicator(self):
+        """'left', 'right' or 'off': the turn the route takes next, from INDICATE_M before its stop line until the crossing is done."""
+        j, step = self.junction, self.guide.current() if self.guide is not None else None
+        if j is None or step is None or step.dir.lower() not in ('l', 'r'):
+            return 'off'
+        if j.state == Stage.APPROACH:
+            left = j.approach.remaining(j.odo)
+            if left is None or left > INDICATE_M:
+                return 'off'
+        elif j.state not in (Stage.WAITING, Stage.CROSSING):
+            return 'off'
+        return 'left' if step.dir.lower() == 'l' else 'right'
+
     def _status(self, now, command, gap, junction_cap):
         j = self.junction
         odom_fresh = self.odom and now - self.odom_t < ODOM_FRESH_S
@@ -573,6 +588,7 @@ class Driver:
             'odom': [round(v, 3) for v in self.odom] if odom_fresh else None,
             'held': self.held_line(),
             'heads': self.head_rois(),
+            'indicator': self.indicator(),
             'map': self._map_status(),
             'signal': None if self._told(now) is None else [self._told(now)[0], round(self._told(now)[1], 1)],
             'light': NAMES[self.signal.state] if j else None,

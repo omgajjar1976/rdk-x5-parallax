@@ -81,6 +81,7 @@ class Driver {
   // The straight line being followed through a junction, or null.
   nlohmann::json held_line() const;
   nlohmann::json head_rois() const;  // where the map puts our heads in the picture, [[u, v, w, h], ...], or null
+  std::string indicator() const;     // 'left', 'right' or 'off': the turn the route takes next
 
   const Settings& settings() const { return set_; }
   std::optional<Stage> junction_stage() const;

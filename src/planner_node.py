@@ -89,6 +89,7 @@ class PlannerNode(Node):
         self.pub_state = self.create_publisher(String, '/hil/planner/state', 10)
         self.pub_held = self.create_publisher(String, '/hil/planner/held', 1)
         self.pub_heads = self.create_publisher(String, '/hil/planner/heads', 1)
+        self.pub_indicator = self.create_publisher(String, '/hil/planner/indicator', 1)
         self.create_timer(1 / COMMAND_HZ, self.tick)
 
     def now(self):
@@ -148,6 +149,7 @@ class PlannerNode(Node):
         self.pub_state.publish(String(data=json.dumps(status)))
         self.pub_held.publish(String(data=json.dumps(status['held'])))
         self.pub_heads.publish(String(data=json.dumps(status['heads'])))
+        self.pub_indicator.publish(String(data=status['indicator']))
         self.log_changes(t, command, status['gap'])
 
     def log_changes(self, t, command, gap):

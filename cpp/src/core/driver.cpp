@@ -11,6 +11,7 @@
 namespace parallax {
 
 namespace {
+constexpr double kIndicateM = 30.0;  // the turn indicator starts this far before the stop line
 constexpr double kRoiPredictedWiden =
     1.7;  // the regions the perception reads are this much larger while the line is only predicted
 constexpr double kHoldSpeedMps =
@@ -455,6 +456,21 @@ std::optional<double> Driver::goal_cap() const {
   return remaining < 0.15 ? 0.0 : std::sqrt(2 * kGoalDecel * remaining);
 }
 
+// From kIndicateM before the stop line of a turn until the crossing is done.
+std::string Driver::indicator() const {
+  if (!junction_ || !guide_) return "off";
+  const GuideStep* step = guide_->current();
+  if (!step || (step->dir != "l" && step->dir != "L" && step->dir != "r" && step->dir != "R")) return "off";
+  const Stage stage = junction_->stage();
+  if (stage == Stage::kApproach) {
+    const auto left = junction_->approach().remaining(junction_->odometer());
+    if (!left || *left > kIndicateM) return "off";
+  } else if (stage != Stage::kWaiting && stage != Stage::kCrossing) {
+    return "off";
+  }
+  return step->dir == "l" || step->dir == "L" ? "left" : "right";
+}
+
 void Driver::limit(double now, double& speed, std::string& reason, const std::optional<double>& cap) const {
   if (cap && (*cap < speed || *cap == 0.0)) {
     speed = *cap;
@@ -558,6 +574,7 @@ json Driver::status(double now, const Command& command, double gap, const std::o
       {"odom", odom_fresh ? rounded_list(std::array<double, 3>{odom_->x, odom_->y, odom_->heading}, 3) : json(nullptr)},
       {"held", held_line()},
       {"heads", head_rois()},
+      {"indicator", indicator()},
       {"map", map_status()},
       {"signal", told(now) ? json::array({told(now)->colour, std::round(told(now)->left * 10) / 10}) : json(nullptr)},
       {"light", junction_ ? json(lamp_name(signal_.state())) : json(nullptr)},

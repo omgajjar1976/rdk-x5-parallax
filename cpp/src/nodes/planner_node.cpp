@@ -76,6 +76,7 @@ class PlannerNode : public rclcpp::Node {
     state_pub_ = create_publisher<String>("/hil/planner/state", 10);
     held_pub_ = create_publisher<String>("/hil/planner/held", 1);
     heads_pub_ = create_publisher<String>("/hil/planner/heads", 1);
+    indicator_pub_ = create_publisher<String>("/hil/planner/indicator", 1);
     timer_ =
         rclcpp::create_timer(this, get_clock(), rclcpp::Duration::from_seconds(1.0 / kCommandHz), [this]() { tick(); });
   }
@@ -145,6 +146,8 @@ class PlannerNode : public rclcpp::Node {
     held_pub_->publish(text);
     text.data = status["heads"].dump();
     heads_pub_->publish(text);
+    text.data = status["indicator"].get<std::string>();
+    indicator_pub_->publish(text);
     log_changes(t, command, status["gap"]);
   }
 
@@ -174,7 +177,7 @@ class PlannerNode : public rclcpp::Node {
   rclcpp::Subscription<std_msgs::msg::Float32>::SharedPtr speed_;
   rclcpp::Subscription<sensor_msgs::msg::Image>::SharedPtr depth_;
   rclcpp::Publisher<AckermannDriveStamped>::SharedPtr command_pub_;
-  rclcpp::Publisher<String>::SharedPtr state_pub_, held_pub_, heads_pub_;
+  rclcpp::Publisher<String>::SharedPtr state_pub_, held_pub_, heads_pub_, indicator_pub_;
   rclcpp::TimerBase::SharedPtr timer_;
 };
 
