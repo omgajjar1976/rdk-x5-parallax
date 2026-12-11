@@ -547,6 +547,10 @@ void Driver::limit(double now, double& speed, std::string& reason, const std::op
                                                       : "stop line";
     if (junction_->stage() == Stage::kWaiting && now - light_t_ > kLightUnseenS) reason = "no light visible";
   }
+  if (set_.lane_change && change_note_ == "waiting to change lane" && speed > kChangeWaitMps) {  // keeps the road for the change
+    speed = kChangeWaitMps;
+    reason = "waiting to change lane";
+  }
   if (junction_ && junction_->changing()) {  // across to the next lane: slowly, as the S's sideways acceleration allows
     const double allowed = std::min(kChangeSpeedMps, junction_->curve_speed_cap().value_or(kChangeSpeedMps));
     if (allowed < speed) {

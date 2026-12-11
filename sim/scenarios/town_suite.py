@@ -47,6 +47,11 @@ LEAD_ONLY = (  # one slow car 20 m ahead of ours on its road, nobody else
     '  <route id="row1_east" edges="END_J01_W_J01 J01_J11 J11_J21 J21_END_J21_E"/>\n'
     '  <vehicle id="lead" type="slow" route="row1_east" depart="0.5" departLane="0" departPos="30" departSpeed="3"/>\n</routes>\n'
 )
+PASSER = (  # a car in the left lane that comes up from behind at 9 m/s while ours starts: the lane is not free until it has passed
+    '<routes>\n  <vType id="fast" maxSpeed="9" accel="3" decel="4.5" lcStrategy="0" lcSpeedGain="0" lcKeepRight="0" lcCooperative="0" jmDriveAfterRedTime="1000"/>\n'
+    '  <route id="row1_east" edges="END_J01_W_J01 J01_J02"/>\n'
+    '  <vehicle id="passer" type="fast" route="row1_east" depart="0.5" departLane="1" departPos="0" departSpeed="9"/>\n</routes>\n'
+)
 MAP = json.load(open(SIM.parent / 'config' / 'maps' / 'town_map.json'))
 FRONT_M = 3.85
 STRADDLE_M = 2.0  # a lane is 5.4 m wide, the car 2 m: this far from the centre of the nearest lane the car's side is over its line
@@ -663,6 +668,19 @@ SCENARIOS = {
             LANE_CHANGE='true',
             HIL_END_AFTER_M=110,
             HIL_EGO_AT='%.2f,%.2f,%.4f' % lane_pose('END_J01_W_J01_0', 4.0),
+        ),
+    ),
+    'lane_change_wait': dict(
+        secs=420,
+        end_s=70,
+        check=check_lane_change,
+        rou=PASSER,
+        env=dict(
+            ROUTE_FROM='END_J01_W_J01_0,2.0',
+            ROUTE_TO='J01_J02,20.0',
+            LANE_CHANGE='true',
+            HIL_END_AFTER_M=110,
+            HIL_EGO_AT='%.2f,%.2f,%.4f' % lane_pose('END_J01_W_J01_0', 2.0),
         ),
     ),
     'emergency': dict(
