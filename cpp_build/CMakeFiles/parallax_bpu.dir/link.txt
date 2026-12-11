@@ -1,2 +1,0 @@
-/usr/bin/ar qc libparallax_bpu.a CMakeFiles/parallax_bpu.dir/src/core/bpu_detector.cpp.o
-/usr/bin/ranlib libparallax_bpu.a

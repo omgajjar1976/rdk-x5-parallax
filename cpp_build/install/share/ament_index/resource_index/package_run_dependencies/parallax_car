@@ -1,1 +1,0 @@
-rclcpp;rclcpp_components;ackermann_msgs;ai_msgs;nav_msgs;sensor_msgs;std_msgs;libopencv-dev;nlohmann-json-dev

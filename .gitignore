@@ -13,3 +13,4 @@ sim/standin/ros_ws/log/
 *.pt
 src/native/*.so*
 tools/dashboard_cpp/build/
+cpp_build/

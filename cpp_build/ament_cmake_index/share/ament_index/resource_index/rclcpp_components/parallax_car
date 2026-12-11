@@ -1,5 +1,0 @@
-parallax::PlannerNode;lib/libplanner_component.so
-parallax::SafetyNode;lib/libsafety_component.so
-parallax::OdometryNode;lib/libodometry_component.so
-parallax::HilInputNode;lib/libhil_input_component.so
-parallax::StereoYoloNode;lib/libstereo_yolo_component.so
