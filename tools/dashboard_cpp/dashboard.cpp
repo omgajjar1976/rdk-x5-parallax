@@ -1,8 +1,9 @@
-// Parallax dashboard in C++ (Qt + rclcpp): the same window, data and keys as tools/dashboard.py, much lighter.
+// Parallax dashboard (C++, Qt + rclcpp): one window with everything a run shows.
 // A laptop-side subscriber only. Keys: q quit | r record on/off | s screenshot | p freeze | f full screen.
 // Recording is OFF unless asked for (--record or key r) and stops by itself after --max-record-min (default 5).
 #include <QApplication>
 #include <QCommandLineParser>
+#include <QMouseEvent>
 #include <QDateTime>
 #include <QDir>
 #include <QFontMetricsF>
@@ -29,6 +30,7 @@
 #include <rosgraph_msgs/msg/clock.hpp>
 #include <sensor_msgs/msg/camera_info.hpp>
 #include <sensor_msgs/msg/image.hpp>
+#include <sensor_msgs/msg/point_cloud2.hpp>
 #include <std_msgs/msg/bool.hpp>
 #include <std_msgs/msg/empty.hpp>
 #include <std_msgs/msg/float32.hpp>
@@ -36,6 +38,7 @@
 #include <thread>
 
 #include "logic.hpp"
+#include "map_view.hpp"
 
 using logic::Pt;
 using sensor_msgs::msg::Image;
@@ -43,6 +46,7 @@ using sensor_msgs::msg::Image;
 namespace {
 
 constexpr int W = 1920, H = 1080;
+constexpr int kMapSmall = 250;  // the map's inset on the camera picture, px
 constexpr double KEEP_S = 20.0;
 const QColor BG("#0b0e13"), CARD("#141922"), CARD2("#1b212d"), LINE("#273040"), INK("#eef1f6"), DIM("#98a2b5"), FAINT("#5b6579"),
     ACC("#ff7a3d"), GREEN("#3ddc97"), RED("#ff5c6c"), AMBER("#ffc857"), BLUE("#5aa9ff"), VIOLET("#c792ff"), BLACK("#0b0e13");
@@ -68,12 +72,14 @@ struct Perf { double t, unpack, yolo, stereo, total; };
 struct Data {
     std::deque<std::pair<double, cv::Mat>> frames;               // image stamp -> left BGR
     cv::Mat right, depth, webots;
+    std::deque<std::pair<double, cv::Mat>> masks;                // image stamp -> the network's lane lines (half size)
+    std::vector<cv::Point3f> cloud;                              // front LiDAR, car frame (x forward from the rear axle)
     bool haveK = false;
     double fx = 0, cx = 0, cy = 0;
     double detStamp = -1;
     std::vector<Det> dets;
     std::deque<std::pair<double, std::array<double, 4>>> lanes;  // (stamp, fit)
-    QJsonObject state;
+    QJsonObject state, traffic;
     bool haveCmd = false, estop = false;
     double cmdSpeed = 0, speed = 0, simT = 0;
     std::deque<Perf> perf;
@@ -94,6 +100,13 @@ class Feed : public rclcpp::Node {
 public:
     std::mutex m;
     Data d;
+
+    void send_destination(const QString& road, double offset) {
+        std_msgs::msg::String out;
+        out.data = QString("%1,%2").arg(road).arg(offset, 0, 'f', 1).toStdString();
+        destination->publish(out);
+        fprintf(stderr, "dashboard: new destination %s\n", out.data.c_str());
+    }
 
     Feed() : Node("parallax_dashboard") {
         const auto sensor = rclcpp::SensorDataQoS();
@@ -117,6 +130,11 @@ public:
         sub<sensor_msgs::msg::CameraInfo>("/hil/stereo/left/camera_info", sensor, [this](const sensor_msgs::msg::CameraInfo& c) {
             d.haveK = true; d.fx = c.k[0]; d.cx = c.k[2]; d.cy = c.k[5];
         });
+        sub<sensor_msgs::msg::PointCloud2>("/hil/lidar/points", sensor, [this](const sensor_msgs::msg::PointCloud2& m) {
+            if (m.point_step < 12 || m.data.size() < size_t(m.width) * m.point_step) return;
+            d.cloud.resize(m.width);
+            for (size_t i = 0; i < m.width; ++i) std::memcpy(&d.cloud[i], m.data.data() + i * m.point_step, 12);
+        });
         sub<Image>("/hil/ground_truth/depth", sensor, [this](const Image& i) {
             if (i.data.size() < size_t(i.width) * i.height * 4) return;
             d.depth = cv::Mat(i.height, i.width, CV_32FC1, const_cast<uint8_t*>(i.data.data())).clone();
@@ -129,11 +147,18 @@ public:
             d.lanes.push_back({o["stamp"].toDouble(), {f[0].toDouble(), f[1].toDouble(), f[2].toDouble(), f[3].toDouble()}});
             if (d.lanes.size() > 60) d.lanes.pop_front();
         });
+        sub<Image>("/stereo_yolo/lane_mask", 2, [this](const Image& i) {
+            if (i.step < i.width || i.data.size() < size_t(i.step) * i.height) return;
+            d.masks.emplace_back(stampOf(i.header.stamp), cv::Mat(i.height, i.width, CV_8UC1, const_cast<uint8_t*>(i.data.data()), i.step).clone());
+            if (d.masks.size() > 30) d.masks.pop_front();
+        });
         sub<std_msgs::msg::String>("/stereo_yolo/perf", 10, [this](const std_msgs::msg::String& s) {
             const QJsonObject o = json(s.data);
             d.perf.push_back({wall(), o["unpack_ms"].toDouble(), o["yolo_ms"].toDouble(), o["stereo_ms"].toDouble(), o["total_ms"].toDouble()});
             if (d.perf.size() > 400) d.perf.pop_front();
         });
+        destination = create_publisher<std_msgs::msg::String>("/v2x/destination", 10);
+        sub<std_msgs::msg::String>("/v2x/traffic", 1, [this](const std_msgs::msg::String& s) { d.traffic = json(s.data); });
         sub<std_msgs::msg::String>("/hil/planner/state", 10, [this](const std_msgs::msg::String& s) { d.state = json(s.data); });
         sub<ackermann_msgs::msg::AckermannDriveStamped>("/hil/cmd_drive", 1, [this](const ackermann_msgs::msg::AckermannDriveStamped& c) {
             d.haveCmd = true;
@@ -149,6 +174,7 @@ public:
 
 private:
     std::vector<rclcpp::SubscriptionBase::SharedPtr> subs;
+    rclcpp::Publisher<std_msgs::msg::String>::SharedPtr destination;
     double lastImage = 0;
 
     template <class T, class F>
@@ -192,7 +218,7 @@ private:
     }
 };
 
-// ---- the look: cards, tiles, charts and text, at the same places as tools/dashboard.py
+// ---- the look: cards, tiles, charts and text
 struct Draw {
     QPainter& p;
     static QFont font(int size, char weight = 'r') {
@@ -306,10 +332,11 @@ struct Draw {
 
 class Window : public QWidget {
 public:
-    struct Options { QString gt, out, net; bool record = false, webots = false; double maxRecordMin = 5, hz = 12; };
+    struct Options { QString gt, out, net, map; bool record = false, webots = false; double maxRecordMin = 5, hz = 12; };
 
     Window(std::shared_ptr<Feed> feed, const Options& options) : feed(std::move(feed)), opt(options), wantRecord(options.record) {
         setWindowTitle("Parallax");
+        if (!town.load(opt.map)) fprintf(stderr, "dashboard: no map (%s)\n", qPrintable(opt.map));
         resize(1600, 900);
         if (!opt.gt.isEmpty()) path = logic::routePath(opt.net);
         if (!opt.gt.isEmpty() && path.empty()) fprintf(stderr, "dashboard: no true lane (%s)\n", qPrintable(opt.net));
@@ -333,7 +360,22 @@ protected:
             if (drawMs.size() == 100) { fprintf(stderr, "dashboard: draw median %.1f ms\n", logic::percentile(drawMs, 50)); drawMs.clear(); }
         }
     }
+    // a click: on the small map it opens the large one; on the large one it sends the road there as the new destination
+    void mousePressEvent(QMouseEvent* e) override {
+        const double s = std::min(width() / double(W), height() / double(H));
+        const QPointF at((e->position().x() - int((width() - W * s) / 2)) / s, (e->position().y() - int((height() - H * s) / 2)) / s);
+        if (!mapShown) return;
+        if (!bigMap) {
+            bigMap = smallArea.contains(at);
+        } else if (largeArea.contains(at)) {
+            pick(town.world(at, largeArea));
+        } else {
+            bigMap = false;
+        }
+        update();
+    }
     void keyPressEvent(QKeyEvent* e) override {
+        if (e->key() == Qt::Key_M) bigMap = !bigMap;
         if (e->key() == Qt::Key_Q) close();
         if (e->key() == Qt::Key_F) isFullScreen() ? showNormal() : showFullScreen();
         if (e->key() == Qt::Key_P) frozen = !frozen;
@@ -351,6 +393,9 @@ protected:
     }
 
 private:
+    TownMap town;
+    bool bigMap = qEnvironmentVariableIsSet("DASH_MAP"), mapShown = false, picked = false;
+    const QRectF smallArea{36, 216, kMapSmall, kMapSmall}, largeArea{480, 150, 960, 880};
     std::shared_ptr<Feed> feed;
     Options opt;
     Data snap;
@@ -492,7 +537,12 @@ private:
         const logic::Row* g = nearestRow(snap.gt, shown);
 
         header(c, now);
-        hero(c, image, fit);
+        cv::Mat lines;  // the network's lines of that same image
+        double nearest = 0.5;
+        for (const auto& [stamp, m] : snap.masks)
+            if (std::abs(stamp - shown) < nearest) { nearest = std::abs(stamp - shown); lines = m; }
+        hero(c, image, fit, lines);
+        mapShown = !town.lanes.empty() && town.has(snap.state.value("map").toObject().value("road").toString());
         eyes(c, image);
         topView(c, image, fit, g);
         truthPanel(c);
@@ -509,6 +559,14 @@ private:
         a = c.card(1112, 820, 392, 248, "Speed", "km/h");
         c.chart(a.x() + 4, a.y(), a.width() - 8, a.height(), {{"car", GREEN, car}, {"command", AMBER, cmd}}, now, 20);
         decision(c);
+        if (mapShown) drawMap(c, bigMap ? largeArea : smallArea, bigMap);
+        if (mapShown && !picked && qEnvironmentVariableIsSet("DASH_PICK")) {  // "sim time,x,y": a click on the map, for testing
+            const QStringList pickAt = qEnvironmentVariable("DASH_PICK").split(',');
+            if (pickAt.size() == 3 && snap.simT >= pickAt[0].toDouble()) {
+                picked = true;
+                pick({pickAt[1].toDouble(), pickAt[2].toDouble()});
+            }
+        }
         if (onScreen && video.isOpened()) {
             const int t = int(wall() - recordStart);
             c.pill(1170, 34, QString("● REC %1:%2 / %3 min").arg(t / 60).arg(t % 60, 2, 10, QChar('0')).arg(opt.maxRecordMin), RED, 15, 36);
@@ -521,6 +579,47 @@ private:
         for (const auto& v : s)
             if (now - v.first <= KEEP_S) out.push_back(v);
         return out;
+    }
+
+    void pick(const QPointF& world) {
+        if (const auto where = town.nearest(world)) feed->send_destination(where->first, where->second);
+    }
+
+    void drawMap(Draw& c, const QRectF& area, bool large) {
+        const QJsonObject car = snap.state.value("map").toObject();
+        c.rect(area.x() - 6, area.y() - 6, area.width() + 12, area.height() + 12, QColor(12, 16, 22, large ? 250 : 215), 12);
+        QStringList route;
+        for (const auto& r : car.value("route").toArray()) route << r.toString();
+        const double px = town.scale(area);
+        auto draw = [&](const TownMap::Lane& l, const QColor& colour, double width) {
+            c.p.setPen(QPen(colour, std::max(1.0, width), Qt::SolidLine, Qt::RoundCap));
+            for (size_t i = 0; i + 1 < l.shape.size(); ++i) c.p.drawLine(town.screen(l.shape[i], area), town.screen(l.shape[i + 1], area));
+        };
+        for (const auto& l : town.lanes) draw(l, QColor(96, 104, 116), 4.6 * px);
+        for (const auto& l : town.lanes)
+            if (route.contains(l.road)) draw(l, ACC, 2.6 * px);
+        for (const auto& l : town.lanes)
+            if (snap.traffic.contains(l.road)) draw(l, RED, 3.4 * px);
+        c.p.setPen(Qt::NoPen);
+        const QJsonArray goal = car.value("goal").toArray(), at = car.value("at").toArray();
+        if (goal.size() == 2) {
+            if (const auto p = town.point(goal[0].toString(), goal[1].toDouble())) {
+                c.p.setBrush(AMBER);
+                c.p.drawEllipse(town.screen(*p, area), large ? 12 : 7, large ? 12 : 7);
+            }
+        }
+        if (at.size() == 2) {
+            c.p.setBrush(GREEN);
+            c.p.drawEllipse(town.screen({at[0].toDouble(), at[1].toDouble()}, area), large ? 11 : 6, large ? 11 : 6);
+        }
+        const QString note = car.value("note").toString();
+        if (large) {
+            c.text(area.x() + 8, area.y() + 22, "click a road to set the destination  ·  M or a click outside closes", 16, DIM);
+            c.text(area.x() + 8, area.bottom() - 12, QString("green: where the car believes it is  ·  amber: destination  ·  red: reported blocked%1")
+                                                      .arg(note.isEmpty() ? "" : "   |   " + note), 15, DIM);
+        } else {
+            c.text(area.x() + 6, area.y() + 16, note.isEmpty() ? QString("route  (click or M)") : note, 13, DIM);
+        }
     }
 
     void header(Draw& c, double now) {
@@ -562,10 +661,19 @@ private:
             c.tile(12 + 317 * int(i), 68, 305, 88, tiles[i].label, tiles[i].value, tiles[i].unit, tiles[i].sub, tiles[i].color);
     }
 
-    void hero(Draw& c, const cv::Mat& image, const std::array<double, 4>* fit) {
-        const QRect a = c.card(12, 168, 1088, 628, "What the car sees", "lane region from the lane fit, no segmentation network");
+    void hero(Draw& c, const cv::Mat& image, const std::array<double, 4>* fit, const cv::Mat& lines) {
+        const QRect a = c.card(12, 168, 1088, 628, "What the car sees",
+                               lines.empty() ? "lane region from the lane fit, no segmentation network"
+                                             : "yellow: lane lines segmented by the network · green: the lane fitted to them");
+        cv::Mat view = image;
+        if (!lines.empty()) {
+            cv::Mat full;
+            cv::resize(lines, full, image.size(), 0, 0, cv::INTER_NEAREST);
+            view = image.clone();
+            view.setTo(cv::Scalar(0, 215, 255), full);  // BGR
+        }
         double s = 1;
-        const QRectF at = c.image(image, a, &s);
+        const QRectF at = c.image(view, a, &s);
         if (at.isNull()) return;
         QPainter& p = c.p;
         auto map = [&](double u, double v) { return QPointF(at.x() + u * s, at.y() + v * s); };
@@ -631,6 +739,54 @@ private:
         }
     }
 
+    // what the LiDAR returns, seen from above: our car at the bottom, forward up
+    void lidarView(Draw& c, const QRect& a) {
+        QPainter& p = c.p;
+        c.rect(a.x(), a.y(), a.width(), a.height(), BLACK, 6);
+        const double S = a.height() / 31.0, cx = a.center().x(), bottom = a.bottom() - 6;
+        auto px = [&](double x, double y) { return QPointF(cx - y * S, bottom - (x - 3.85) * S); };
+        p.save();
+        p.setClipRect(a);
+        for (int m = 10; m <= 30; m += 10) {
+            p.setPen(QPen(LINE, 1));
+            p.drawLine(QPointF(a.x(), bottom - m * S), QPointF(a.right(), bottom - m * S));
+            c.text(a.x() + 6, bottom - m * S - 3, QString("%1 m").arg(m), 11, FAINT);
+        }
+        const QJsonObject lidar = snap.state.value("lidar").toObject();
+        std::array<double, 4> lane{0, 0, 0, 2.69};
+        const QJsonArray fit = snap.state.value(snap.state.value("junction").toString() == "crossing" ? "held" : "lane").toArray();
+        if (fit.size() >= 3)
+            for (int i = 0; i < 3; ++i) lane[i] = fit[i].toDouble();
+        for (const double side : {1.30, -1.30}) {                // the strip the planner watches
+            QPolygonF line;
+            for (double x = 3.85; x <= 34; x += 1.0) line << px(x, logic::centreY(lane.data(), std::min(x, 25.0)) + side);
+            p.setPen(QPen(GREEN, 1, Qt::DashLine));
+            p.drawPolyline(line);
+        }
+        p.setPen(Qt::NoPen);
+        for (const cv::Point3f& q : snap.cloud) {
+            if (q.x > 34 || std::abs(q.y) > 22) continue;
+            // the lower layers hit the flat road in rings around the car at fixed distances: that is the ground, not an object
+            const bool solid = q.z > 0.12f && q.z < 2.2f;
+            if (!solid) continue;
+            p.setBrush(ACC);
+            p.drawEllipse(px(q.x, q.y), 1.8, 1.8);
+        }
+        p.setBrush(INK);
+        p.drawRoundedRect(QRectF(cx - 1.07 * S, bottom - 1, 2.14 * S, 7), 2, 2);       // our front bumper
+        const QJsonValue gap = lidar.value("gap");
+        if (gap.isDouble()) {
+            const double g = gap.toDouble(), y = lidar.value("y").toDouble();
+            p.setBrush(Qt::NoBrush);
+            p.setPen(QPen(RED, 2));
+            p.drawEllipse(px(g + 3.85, y), 9, 9);
+            c.pill(a.x() + 8, a.y() + 18, QString("in our lane: %1 m").arg(g, 0, 'f', 1), RED, 13, 24);
+        } else {
+            c.pill(a.x() + 8, a.y() + 18, "lane clear", GREEN, 13, 24);
+        }
+        p.restore();
+    }
+
     void eyes(Draw& c, const cv::Mat& image) {
         cv::Mat depth;
         if (!snap.depth.empty()) {
@@ -642,6 +798,7 @@ private:
         const QString names[3] = {"Left camera", opt.webots ? "Webots window" : "Right camera", "Depth: simulator truth"};
         const cv::Mat images[3] = {image, opt.webots ? snap.webots : snap.right, depth};
         for (int i = 0; i < 3; ++i) {
+            if (i == 1 && !opt.webots && !snap.cloud.empty()) { lidarView(c, c.card(379, 808, 354, 260, "Front LiDAR from above", "30 m ahead")); continue; }
             const QRect a = c.card(12 + 367 * i, 808, 354, 260, names[i], i == 2 ? "not used by the car" : "");
             c.image(images[i], a, nullptr, i == 1 && opt.webots ? "Webots window not found" : "no image");
         }
@@ -759,14 +916,27 @@ private:
         const QJsonArray near = snap.state.value("near").toArray();
         const QString nearest = near.size() < 3 ? QString("–")
             : QString("%1  %2 m").arg(near[0].toString(), near[2].isDouble() ? QString::number(near[2].toDouble(), 'f', 1) : QString("?"));
+        const QString stage = snap.state.value("junction").toString();
+        auto junctionLine = [this](const QString& at) {  // the camera's light, and what the junction's timetable says
+            if (at.isEmpty()) return QString("–");
+            const QJsonArray told = snap.state.value("signal").toArray();
+            QString line = QString("%1  ·  camera %2").arg(at, snap.state.value("light").toString("–"));
+            if (told.size() == 2) line += QString("  ·  timed %1 %2 s").arg(told[0].toString()).arg(told[1].toDouble(), 0, 'f', 0);
+            return line;
+        };
+        const QJsonArray odom = snap.state.value("odom").toArray();
         const std::pair<QString, QString> rows[] = {
             {"Speed sent to the car", QString("%1 km/h").arg(3.6 * (snap.haveCmd ? snap.cmdSpeed : 0), 0, 'f', 1)},
             {"Nearest object in lane", nearest},
             {"E-stop", snap.estop ? "ACTIVE" : "not pressed"},
-            {"Steering", QString("%1° %2").arg(std::abs(steer), 0, 'f', 1).arg(steer > 0.05 ? "left" : steer < -0.05 ? "right" : "")}};
-        for (int i = 0; i < 4; ++i) {
-            c.text(x + 6, y + 68 + 28 * i, rows[i].first, 14, DIM);
-            c.text(x + w - 6, y + 68 + 28 * i, rows[i].second, 15, INK, 'm', "rs");
+            {"Steering", QString("%1° %2").arg(std::abs(steer), 0, 'f', 1).arg(steer > 0.05 ? "left" : steer < -0.05 ? "right" : "")},
+            {"Junction", junctionLine(stage)},
+            {"Odometry (wheels + gyro)", odom.size() < 3 ? QString("–")
+                 : QString("%1 m from start, heading %2°").arg(std::hypot(odom[0].toDouble(), odom[1].toDouble()), 0, 'f', 0)
+                       .arg(QString::asprintf("%+.0f", odom[2].toDouble() * 180 / M_PI))}};
+        for (int i = 0; i < 6; ++i) {
+            c.text(x + 6, y + 62 + 22 * i, rows[i].first, 14, DIM);
+            c.text(x + w - 6, y + 62 + 22 * i, rows[i].second, 15, INK, 'm', "rs");
         }
         const int by = y + h - 16, mid = x + w / 2;
         c.rect(x + 6, by, w - 12, 8, CARD2, 4);
@@ -791,12 +961,14 @@ int main(int argc, char** argv) {
                      {"out", "folder for recordings and screenshots", "dir", QString(SOURCE_DIR) + "/../../sim/data/dashboard"},
                      {"net", "SUMO net for the true lane", "file", QString(SOURCE_DIR) + "/../../sim/worlds/rdk_city_net/sumo.net.xml"},
                      {"webots", "show a capture of the Webots window instead of the right camera"},
+                     {"map", "the car's map, for the route view", "file", QString(SOURCE_DIR) + "/../../config/maps/town_map.json"},
                      {"hz", "frames per second", "hz", "12"}});
     args.process(app);
     Window::Options o;
     o.gt = args.value("gt");
     o.out = args.value("out");
     o.net = args.value("net");
+    o.map = args.value("map");
     o.record = args.isSet("record");
     o.webots = args.isSet("webots");
     o.maxRecordMin = args.value("max-record-min").toDouble();

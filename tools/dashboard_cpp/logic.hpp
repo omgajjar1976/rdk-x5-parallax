@@ -1,4 +1,4 @@
-// Pure helpers of the C++ dashboard (no ROS, no window), the same sums as src/dash_logic.py.
+// Pure helpers of the C++ dashboard (no ROS, no window), the same sums as tests/dash_reference.py.
 // tests/test_dash_cpp.py compares the two on generated cases.
 #pragma once
 #include <QByteArray>

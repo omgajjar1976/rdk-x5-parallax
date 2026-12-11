@@ -1,5 +1,6 @@
-"""The C++ dashboard's helpers give the same results as the Python ones, on generated cases.
-Needs tools/dashboard_cpp built (tools/dashboard_cpp.sh --build-only); without it the test says so and passes."""
+"""The C++ dashboard's helpers give the same results as the Python reference (dash_reference.py), on generated cases.
+Needs tools/dashboard_cpp built (tools/dashboard.sh --build-only); without it the test says so and passes."""
+
 import json
 import math
 import os
@@ -21,21 +22,36 @@ def test_cpp_matches_python():
         print('test_dash_cpp: not built, skipped')
         return
     import cv2
-    from dash_logic import box_xywh, match_truth, path_in_car, top_down
+    from dash_reference import box_xywh, match_truth, path_in_car, top_down
     from lane_geom import LaneTracker
     from lane_score import route_path
     from planner_logic import is_bonnet
+
     rng = np.random.default_rng(1)
     P = route_path()
     match, boxes = [], []
     for _ in range(3000):
-        g = {'t': 0, 'x': rng.uniform(-50, 50), 'y': rng.uniform(-50, 50), 'yaw': rng.uniform(-3.14, 3.14), 'actors': []}
+        g = {
+            't': 0,
+            'x': rng.uniform(-50, 50),
+            'y': rng.uniform(-50, 50),
+            'yaw': rng.uniform(-3.14, 3.14),
+            'actors': [],
+        }
         for k in range(int(rng.integers(0, 6))):
             r, a = rng.uniform(-10, 50), g['yaw'] + rng.uniform(-0.6, 0.6)
-            g['actors'].append({'id': ('HIL_PED_%d' if k % 3 == 0 else 'SUMO_VEHICLE%d') % k, 'x': g['x'] + r * math.cos(a), 'y': g['y'] + r * math.sin(a)})
+            g['actors'].append(
+                {
+                    'id': ('HIL_PED_%d' if k % 3 == 0 else 'SUMO_VEHICLE%d') % k,
+                    'x': g['x'] + r * math.cos(a),
+                    'y': g['y'] + r * math.sin(a),
+                }
+            )
         x0, y0 = rng.uniform(0, 600), rng.uniform(0, 340)
         box = [x0, y0, x0 + rng.uniform(2, 200), y0 + rng.uniform(2, 120)]
-        match.append({'g': g, 'box': box, 'z': None if rng.random() < 0.1 else rng.uniform(2, 45), 'fx': 284.1, 'cx': 320.0})
+        match.append(
+            {'g': g, 'box': box, 'z': None if rng.random() < 0.1 else rng.uniform(2, 45), 'fx': 284.1, 'cx': 320.0}
+        )
     for _ in range(3000):
         x0, y0 = rng.uniform(0, 400), rng.uniform(200, 340)
         boxes.append([x0, y0, x0 + rng.uniform(20, 560), y0 + rng.uniform(5, 100)])
@@ -52,8 +68,14 @@ def test_cpp_matches_python():
     with tempfile.TemporaryDirectory() as tmp:
         gp, op = os.path.join(tmp, 'grey'), os.path.join(tmp, 'top')
         grey.tofile(gp)
-        cases = {'match': match, 'bonnet': boxes, 'stats': series, 'axis': axis, 'path': poses,
-                 'top': {'grey': gp, 'out': op, 'w': 640, 'h': 352, 'fx': 284.1, 'cx': 320.0, 'cy': 176.0}}
+        cases = {
+            'match': match,
+            'bonnet': boxes,
+            'stats': series,
+            'axis': axis,
+            'path': poses,
+            'top': {'grey': gp, 'out': op, 'w': 640, 'h': 352, 'fx': 284.1, 'cx': 320.0, 'cy': 176.0},
+        }
         cp = os.path.join(tmp, 'cases.json')
         with open(cp, 'w') as f:
             json.dump(cases, f)
@@ -70,7 +92,7 @@ def test_cpp_matches_python():
     assert out['bonnet'] == [bool(is_bonnet(box_xywh(b))) for b in boxes] and 100 < sum(out['bonnet']) < 2900
     for s, got in zip(series, out['stats']):
         assert np.allclose(got, np.percentile(s, [50, 95, 98]), atol=1e-9)
-    for a, (top, step) in zip(axis, out['axis']):          # the same rule as dash_ui.Canvas.chart
+    for a, (top, step) in zip(axis, out['axis']):  # the rule the dashboard's chart axis follows
         t = max(a['floor'], float(np.percentile(a['seen'], 98)) if a['seen'] else 0) * 1.15
         want = next(s for s in (1, 2, 5, 10, 25, 50, 100, 250, 500, 1000, 5000) if t / s <= 4)
         assert step == want and top == want * math.ceil(t / want)
@@ -82,12 +104,18 @@ def test_cpp_matches_python():
     top = top_down(tr, grey)
     ridge = cv2.morphologyEx(np.ascontiguousarray(top), cv2.MORPH_TOPHAT, tr.kernel)
     assert out['top_shape'] == list(top.shape)
-    cpp_top, cpp_ridge = raw[:top.size].reshape(top.shape), raw[top.size:].reshape(top.shape)
+    cpp_top, cpp_ridge = raw[: top.size].reshape(top.shape), raw[top.size :].reshape(top.shape)
     diff = np.abs(cpp_top.astype(int) - top.astype(int))
     marks = np.mean((cpp_ridge > 40) != (ridge > 40))
-    assert diff.max() <= 4 and diff.mean() < 0.5 and marks < 0.002, (diff.max(), diff.mean(), marks)   # OpenCV 4.6 vs 4.12
-    print(f'test_dash_cpp: {len(match)} truth matches ({found} found), bonnet, percentiles, axes, route, paths and top view agree '
-          f'(top view largest difference {diff.max()} grey levels)')
+    assert diff.max() <= 4 and diff.mean() < 0.5 and marks < 0.002, (
+        diff.max(),
+        diff.mean(),
+        marks,
+    )  # OpenCV 4.6 vs 4.12
+    print(
+        f'test_dash_cpp: {len(match)} truth matches ({found} found), bonnet, percentiles, axes, route, paths and top view agree '
+        f'(top view largest difference {diff.max()} grey levels)'
+    )
 
 
 if __name__ == '__main__':
