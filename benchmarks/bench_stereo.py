@@ -2,6 +2,7 @@
 """Per-box stereo distance: the C++ library against the Python version (8 threads) on the same frames and boxes.
     tools/build_native.sh && python3 benchmarks/bench_stereo.py
 Data: simulator stereo pairs (left on top of right, 640x352 each) and the boxes the board detected in them."""
+
 import os
 import sys
 import time
@@ -36,7 +37,7 @@ def run(fn, rounds=8):
             t[f] = t.get(f, 0) + 1e3 * (time.perf_counter() - start)
             if r == 0:
                 results.append(out)
-        if r:                                       # the first round warms up
+        if r:  # the first round warms up
             for k, v in t.items():
                 per_frame.setdefault(k, []).append(v)
     ms = [np.median(v) for v in per_frame.values()]

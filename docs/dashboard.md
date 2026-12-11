@@ -6,9 +6,12 @@ A drive with the board in the loop ([video](media/videos/07_dashboard_board_driv
 
 ![The dashboard during that drive](media/gifs/dashboard_board_drive.gif)
 
-`tools/dashboard.py` is a viewer for the laptop. It only subscribes to the topics the car already publishes, so it adds
+The dashboard (C++, Qt 6 and rclcpp, in `tools/dashboard_cpp/`) is a viewer for the laptop. It only subscribes to the topics the car already publishes, so it adds
 nothing to the board's work and no extra images cross the link. The boxes, lane and distances are drawn here from the
 small detection messages the board sends back.
+
+`tools/dashboard.sh` builds it the first time (`--build-only` only builds); it needs the Qt 6, OpenCV and ROS 2 development
+packages and the message workspace in `sim/standin/ros_ws`.
 
 ```
 tools/dashboard.sh --gt sim/data/drive/<run>/gt.jsonl          # next to a running simulation
@@ -37,15 +40,14 @@ capture takes whatever is on screen), so use two monitors or put them side by si
 
 ## Where it runs
 On the laptop. With the board in the loop it listens on the wired link (`MODE=board`, `LINK=eth|usb`, set by
-`drive_test.sh`). The board's load is unchanged. Tried against the RDK X5 over Ethernet on 4 December (C++ version).
+`drive_test.sh`). The board's load is unchanged. Tried against the RDK X5 over Ethernet on 4 December.
 
-## C++ version
-`DASH_CPP=1` (with `tools/dashboard.sh`, or `DASH=1 DASH_CPP=1` for a drive) runs the same window written with Qt 6 and
-rclcpp, in `tools/dashboard_cpp/`. The launcher builds it the first time (`tools/dashboard.sh --build-only` only builds);
-it needs the Qt 6, OpenCV and ROS 2 development packages and the message workspace in `sim/standin/ros_ws`. Same panels,
-options and keys. `tests/test_dash_cpp.py` checks that its helpers give the same results as the Python ones.
+## Cost to the laptop
+`tests/test_dash_cpp.py` checks the dashboard's calculations against a Python reference (`tests/dash_reference.py`).
 
-| Laptop stand-in, 4 Dec, plugged in, virtual display; both dashboards watching the same drive | Python | C++ |
+An earlier Python version of the same window was measured against it before being removed:
+
+| Laptop stand-in, 4 Dec, plugged in, virtual display; both watching the same drive | Python (removed) | C++ |
 |---|---|---|
 | CPU, not recording (share of one core) | 102 % | 35 % |
 | CPU, recording | 117 % | 88 % |
@@ -54,10 +56,7 @@ options and keys. `tests/test_dash_cpp.py` checks that its helpers give the same
 
 One 30 s sample each. Not yet measured on a real screen or on a weaker laptop.
 
-## Cost to the laptop
-Drawing a frame takes about 43 ms of one core (offline measurement), at up to 12 frames a second.
-
-Laptop stand-in, 4 Dec, the same drive on a virtual display, one run each:
+Effect on a drive, laptop stand-in, 4 Dec, Python version, the same drive on a virtual display, one run each:
 
 | | Model time per frame after warm-up | Image to command, real time, median / p95 |
 |---|---|---|

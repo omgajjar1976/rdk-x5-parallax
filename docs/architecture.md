@@ -73,6 +73,30 @@ tall person of that box height, and a standing car does not accept farther readi
 A track continues only with its own kind of object (vehicle, two-wheeler, person).
 Known limit: stereo inside the box of a partly hidden car can read whatever hides it.
 
+## Board code
+
+Each `*_node.py` only passes ROS messages in and out; what decides is in the files below it, which need no ROS and are
+tested on their own.
+
+| File in `src/` | Job |
+|---|---|
+| `stereo_yolo_node.py` | Detection, a stereo distance per box, and the lane work (`stereo_geom`, `lane_geom`, `junction_vision`) |
+| `planner_node.py` | ROS side of the driver |
+| `driver.py` | Brings the parts together into one command. The junction and the LiDAR may only lower the planner's speed |
+| `planner_logic.py` | Driving state machine: drive, slow, stop and wait, fault. Also the safety gate |
+| `road_users.py` | Who is on the road: tracking, distance filtering, who is in or about to enter our lane |
+| `junction.py` | Junction stages: approach, waiting, crossing, done, lost |
+| `junction_vision.py` | Stop line, traffic light heads and the straight lane ahead, from the image |
+| `lidar_geom.py` | Anything solid in our lane, from the front LiDAR |
+| `lane_geom.py` | Lane from painted lines, and steering along it |
+| `odometry_node.py`, `odometry.py` | Own motion from rear wheels and gyro |
+| `safety_node.py` | Latched emergency stop and command watchdog |
+| `hil_input_node.py` | Simulator stereo into the camera driver's image layout |
+| `car.py`, `node_main.py` | The car's dimensions; how every node starts and stops |
+
+While crossing a junction the planner also publishes the straight line it is holding (`/hil/planner/held`), so that
+perception searches for the far lane from it.
+
 ## Compute allocation
 
 | Resource | Work | Budget | Measured so far |

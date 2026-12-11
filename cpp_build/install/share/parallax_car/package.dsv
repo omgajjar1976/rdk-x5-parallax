@@ -1,0 +1,4 @@
+source;share/parallax_car/local_setup.bash
+source;share/parallax_car/local_setup.dsv
+source;share/parallax_car/local_setup.sh
+source;share/parallax_car/local_setup.zsh

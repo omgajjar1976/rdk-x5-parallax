@@ -1,0 +1,43 @@
+file(REMOVE_RECURSE
+  "CMakeFiles/parallax_core.dir/home/om/rdk_x5/parallax/src/native/box_disparity.cpp.o"
+  "CMakeFiles/parallax_core.dir/home/om/rdk_x5/parallax/src/native/box_disparity.cpp.o.d"
+  "CMakeFiles/parallax_core.dir/src/core/driver.cpp.o"
+  "CMakeFiles/parallax_core.dir/src/core/driver.cpp.o.d"
+  "CMakeFiles/parallax_core.dir/src/core/guidance.cpp.o"
+  "CMakeFiles/parallax_core.dir/src/core/guidance.cpp.o.d"
+  "CMakeFiles/parallax_core.dir/src/core/junction.cpp.o"
+  "CMakeFiles/parallax_core.dir/src/core/junction.cpp.o.d"
+  "CMakeFiles/parallax_core.dir/src/core/junction_vision.cpp.o"
+  "CMakeFiles/parallax_core.dir/src/core/junction_vision.cpp.o.d"
+  "CMakeFiles/parallax_core.dir/src/core/lane_geom.cpp.o"
+  "CMakeFiles/parallax_core.dir/src/core/lane_geom.cpp.o.d"
+  "CMakeFiles/parallax_core.dir/src/core/lidar_geom.cpp.o"
+  "CMakeFiles/parallax_core.dir/src/core/lidar_geom.cpp.o.d"
+  "CMakeFiles/parallax_core.dir/src/core/odometry.cpp.o"
+  "CMakeFiles/parallax_core.dir/src/core/odometry.cpp.o.d"
+  "CMakeFiles/parallax_core.dir/src/core/perception.cpp.o"
+  "CMakeFiles/parallax_core.dir/src/core/perception.cpp.o.d"
+  "CMakeFiles/parallax_core.dir/src/core/planner.cpp.o"
+  "CMakeFiles/parallax_core.dir/src/core/planner.cpp.o.d"
+  "CMakeFiles/parallax_core.dir/src/core/replan.cpp.o"
+  "CMakeFiles/parallax_core.dir/src/core/replan.cpp.o.d"
+  "CMakeFiles/parallax_core.dir/src/core/road_users.cpp.o"
+  "CMakeFiles/parallax_core.dir/src/core/road_users.cpp.o.d"
+  "CMakeFiles/parallax_core.dir/src/core/route_map.cpp.o"
+  "CMakeFiles/parallax_core.dir/src/core/route_map.cpp.o.d"
+  "CMakeFiles/parallax_core.dir/src/core/safety_gate.cpp.o"
+  "CMakeFiles/parallax_core.dir/src/core/safety_gate.cpp.o.d"
+  "CMakeFiles/parallax_core.dir/src/core/signal_map.cpp.o"
+  "CMakeFiles/parallax_core.dir/src/core/signal_map.cpp.o.d"
+  "CMakeFiles/parallax_core.dir/src/core/signal_timing.cpp.o"
+  "CMakeFiles/parallax_core.dir/src/core/signal_timing.cpp.o.d"
+  "CMakeFiles/parallax_core.dir/src/core/stereo_geom.cpp.o"
+  "CMakeFiles/parallax_core.dir/src/core/stereo_geom.cpp.o.d"
+  "libparallax_core.a"
+  "libparallax_core.pdb"
+)
+
+# Per-language clean rules from dependency scanning.
+foreach(lang CXX)
+  include(CMakeFiles/parallax_core.dir/cmake_clean_${lang}.cmake OPTIONAL)
+endforeach()
