@@ -77,9 +77,11 @@ class RoadUsers {
   double own_speed() const { return odo_.empty() ? speed_ : odo_.back().speed; }
 
   double cruise_;
-  double speed_;                // last command
-  std::vector<InLane> seen_;    // in the lane, distance resolved
-  std::vector<bool> moving_;    // beside seen_: a vehicle seen to be moving
+  double speed_;              // last command
+  std::vector<InLane> seen_;  // in the lane, distance resolved
+  std::vector<bool> moving_;  // beside seen_: a vehicle seen to be moving
+  std::vector<double>
+      lead_speed_;  // beside seen_: that vehicle's speed over the ground (m/s, a low estimate), 0 if not moving
   std::vector<double> beside_;  // distances of people beside the lane who have not crossed
   std::vector<OdoSample> odo_;
 
@@ -124,6 +126,7 @@ class RoadUsers {
     std::optional<std::pair<double, double>> beside;  // distance, stamp
     std::vector<WorldSample> world;
     bool move = false;
+    double move_speed = 0.0;  // the latest speed estimate, m/s
     std::optional<double> move_since;
   };
   struct Memory {
@@ -134,14 +137,16 @@ class RoadUsers {
   struct Found {
     std::vector<InLane> seen;
     std::vector<bool> moving;
+    std::vector<double> speeds;
     std::vector<double> beside;
     std::vector<Memory> measured;
     std::vector<LaneEntry> why;
     std::set<size_t> used;
     int crossing = 0;
-    void add(InLane entry, bool is_moving, LaneEntry reason) {
+    void add(InLane entry, bool is_moving, LaneEntry reason, double speed = 0.0) {
       seen.push_back(std::move(entry));
       moving.push_back(is_moving);
+      speeds.push_back(is_moving ? speed : 0.0);
       why.push_back(std::move(reason));
     }
   };

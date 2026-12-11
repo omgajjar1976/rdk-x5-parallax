@@ -237,7 +237,7 @@ int lamp_colour(const cv::Mat& bgr) {
   int n[4] = {0, 0, 0, 0};
   const auto in_band = [](int h) {
     return h < 8 || h > 165 || (h >= 12 && h <= 35) || (h >= 45 && h <= 100);
-  };              // a lamp's hues
+  };  // a lamp's hues
   int s_max = 0;  // a lit lamp is the most saturated of those: a red brick wall behind a small green lamp is not (other
                   // hues do not compete)
   for (int r = 0; r < hsv.rows; ++r) {

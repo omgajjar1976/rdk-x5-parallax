@@ -80,6 +80,9 @@ class StereoYolo(Node):
         )  # test hook: 'from,to' simulation seconds in which the camera's lane is dropped
         self.blackout = tuple(float(v) for v in text.split(',')) if text else None
         self.look_closer = False  # on while the car stands after a stop line (set with the lane work)
+        self.direct_ok = (
+            False  # the map's heads were all read directly in the last frame: the zoomed second look is not needed
+        )
         self.tiles = collections.deque(maxlen=TILE_COUNT)  # traffic lights of the last tiles
         self.tile_n = 0
         self.score = self.get_parameter('score_thres').value
@@ -169,7 +172,9 @@ class StereoYolo(Node):
         """-> (boxes xyxy in image pixels, COCO class ids, scores) for one NV12 left frame (y: HxW, uv: H/2 x W/2 x 2).
         While waiting at a line, one tile per frame is looked at in 2x too; its traffic lights join those of the last tiles."""
         boxes, ids, scores = self._infer(y, uv)
-        if not self.look_closer:
+        if (
+            not self.look_closer or self.direct_ok
+        ):  # (a second YOLO pass costs about 40 ms: not when the map-guided read has the lamps)
             self.tiles.clear()
             return boxes, ids, scores
         h, w = y.shape
@@ -362,13 +367,16 @@ class StereoYolo(Node):
         """Where the planner's map says one of our heads is, read the picture there directly (junction_vision.read_region) and let that reading stand
         for whatever the detector made of it: its box and colour replace the detector's lights near it. Nothing lit there: the detector's stay."""
         if not self.head_rois or not self.horizon:
+            self.direct_ok = False
             return
         top = int(self.horizon) // 2 * 2
         bgr = cv2.cvtColorTwoPlane(left[:top], uv[: top // 2], cv2.COLOR_YUV2BGR_NV12)
+        self.direct_ok = True
         for i, (u, v, w, h) in enumerate(self.head_rois):
             colour = read_region(bgr, u, v, w, h)
             self._record_head(bgr, i, u, v, w, h, colour, out.header.stamp)
             if not colour:
+                self.direct_ok = False
                 continue
             reach = 2.0 * max(w, h)
             out.targets = [

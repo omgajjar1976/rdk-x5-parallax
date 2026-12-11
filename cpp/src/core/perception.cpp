@@ -111,7 +111,8 @@ bool overlaps_any(const RawBox& b, const std::vector<RawBox>& others, double thr
 
 std::vector<RawBox> Perception::detect(const cv::Mat& y, const cv::Mat& uv) {
   std::vector<RawBox> boxes = detector_->detect(y, uv);
-  if (!look_closer_) {
+  if (!look_closer_ ||
+      direct_ok_) {  // (a second YOLO pass costs about 40 ms: not when the map-guided read has the lamps)
     tiles_.clear();
     return boxes;
   }
@@ -163,6 +164,7 @@ std::vector<Target> Perception::targets(const cv::Mat& left, const cv::Mat& righ
     t.attributes.emplace_back("patches", d.patches);
     out.push_back(std::move(t));
   }
+  direct_ok_ = !head_rois_.empty() && horizon_ > 0;  // cleared below by a head that cannot be read
   if (!head_rois_.empty() &&
       horizon_ >
           0) {  // where the map says our heads are: read there directly, in place of the detector's lights near it
@@ -171,7 +173,10 @@ std::vector<Target> Perception::targets(const cv::Mat& left, const cv::Mat& righ
     cv::cvtColorTwoPlane(left.rowRange(0, top), uv.rowRange(0, top / 2), upper, cv::COLOR_YUV2BGR_NV12);
     for (const auto& r : head_rois_) {
       const int colour = read_region(upper, r[0], r[1], r[2], r[3]);
-      if (!colour) continue;
+      if (!colour) {
+        direct_ok_ = false;
+        continue;
+      }
       const double reach = 2.0 * std::max(r[2], r[3]);
       out.erase(std::remove_if(out.begin(), out.end(),
                                [&](const Target& t) {

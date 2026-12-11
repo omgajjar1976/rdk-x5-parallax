@@ -92,12 +92,14 @@ class _Found:
 
     def __init__(self):
         self.seen, self.moving, self.beside = [], [], []  # in our lane (or about to be), beside it
+        self.speeds = []  # beside seen: the speed of a moving vehicle, m/s (0: not seen to move)
         self.measured, self.why = [], []  # measured distances; reason for each lane entry
         self.used, self.crossing = set(), 0  # tracks taken; how many are on course to enter the lane
 
-    def add(self, cls, box, z, moving, why):
+    def add(self, cls, box, z, moving, why, speed=0.0):
         self.seen.append((cls, box, z))
         self.moving.append(moving)
+        self.speeds.append(speed if moving else 0.0)
         self.why.append(why)
 
 
@@ -107,6 +109,7 @@ class RoadUsers:
         self.cam_height, self.cy = cam_height_m, img_h / 2 if cy is None else cy  # height 0 = road distance off
         self.seen = []  # [(cls, box, z)] in the lane, z resolved
         self.moving = []  # beside self.seen: True = a vehicle seen to be moving
+        self.lead_speed = []  # beside self.seen: that vehicle's speed over the ground (m/s, a low estimate), 0 if not moving
         self.beside = []  # distances of people beside the lane who have not crossed (see CAUTION_)
         self.memory = []  # [(cls, box, z, stamp)] measured distances, for prediction
         self.speed = cruise_mps  # last command
@@ -305,6 +308,7 @@ class RoadUsers:
             )
             if len(slopes) >= MOVE_MIN_SIGHTINGS:
                 speed = slopes[int(len(slopes) * MOVE_PCTL / 100)]
+                track['speed'] = max(speed, 0.0)
         if track.get('move'):  # once confirmed it stays until it may be standing again
             if speed is None or speed < MOVE_OFF_MPS:
                 track['move'] = False
@@ -419,7 +423,7 @@ class RoadUsers:
             min(found.why)[1:] if found.why else None
         )  # (class, box, measured z, why) behind the gap, for the logs
         self.memory = [m for m in self.memory if stamp - m[3] <= PREDICT_S] + found.measured
-        self.seen, self.moving = found.seen, found.moving
+        self.seen, self.moving, self.lead_speed = found.seen, found.moving, found.speeds
 
     def _believable(self, o):
         """The same object, without its distance when that cannot be: a few pixels read as near would be a thing a few cm big."""
@@ -459,7 +463,14 @@ class RoadUsers:
         box = [int(v) for v in o.box]
         if self._in_lane(o.box, here):
             at = BUMPER_M if cut_off else z  # no usable distance -> as if at the bumper
-            found.add(o.cls, o.box, at, goes, (at, o.cls, box, round(o.z, 2) if has_z else None, 'in lane'))
+            found.add(
+                o.cls,
+                o.box,
+                at,
+                goes,
+                (at, o.cls, box, round(o.z, 2) if has_z else None, 'in lane'),
+                track.get('speed', 0.0) if track else 0.0,
+            )
             if track:
                 track['lane'] = (o.cls, o.box, z, stamp)
                 track['was_in'], track['far'] = True, 0.0

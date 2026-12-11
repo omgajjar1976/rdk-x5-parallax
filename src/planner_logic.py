@@ -186,12 +186,15 @@ class Planner(RoadUsers):
 
     def _drive_or_slow(self, now, gaps, gap, have, travelled):
         """SLOW / DRIVE: move the command towards what is wanted, gently."""
+        delay = (
+            max(now - self.stamp, 0.0) if self.stamp is not None else 0.0
+        )  # the lead has driven on since the image, as we have
         # each thing ahead allows a speed: to stand behind it, or, for a moving vehicle, to stay FOLLOW_GAP_S behind
         wanted = min(
             [self.cruise]
             + [
-                max(self.stop_speed(g), self.follow_speed(g)) if goes else self.stop_speed(g)
-                for (g, _), goes in zip(gaps, self.moving)
+                max(self.stop_speed(g), self.follow_speed(g + lead * delay)) if goes else self.stop_speed(g)
+                for (g, _), goes, lead in zip(gaps, self.moving, self.lead_speed)
             ]
         )
         near = min((max(z - BUMPER_M - travelled, 0.0) for z in self.beside), default=math.inf)

@@ -158,9 +158,12 @@ std::optional<Decision> Planner::hard_brake(double now, double gap, double have)
 // move the command towards what is wanted, gently
 Decision Planner::drive_or_slow(double now, const std::vector<Gap>& gaps, double gap, double have, double travelled) {
   double wanted = cruise_;
+  const double delay =
+      stamp_ ? std::max(now - *stamp_, 0.0) : 0.0;  // the lead has driven on since the image, as we have
   for (size_t i = 0; i < gaps.size() && i < moving_.size(); ++i) {
     const double g = gaps[i].gap;
-    wanted = std::min(wanted, moving_[i] ? std::max(stop_speed(g), follow_speed(g)) : stop_speed(g));
+    const double lead = i < lead_speed_.size() ? lead_speed_[i] : 0.0;
+    wanted = std::min(wanted, moving_[i] ? std::max(stop_speed(g), follow_speed(g + lead * delay)) : stop_speed(g));
   }
   double near = kInf;
   for (double z : beside_) near = std::min(near, std::max(z - car::kBumperM - travelled, 0.0));

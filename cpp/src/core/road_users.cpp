@@ -293,6 +293,7 @@ bool RoadUsers::update_moving(Track& track, const Box& box, double z, double sta
     std::sort(slopes.begin(), slopes.end());
     if (slopes.size() >= kMoveMinSightings)
       speed = slopes[static_cast<size_t>(static_cast<double>(slopes.size()) * kMovePctl / 100)];
+    if (speed) track.move_speed = std::max(*speed, 0.0);
   }
   if (track.move) {  // once confirmed it stays until it may be standing again
     if (!speed || *speed < kMoveOffMps) {
@@ -439,6 +440,7 @@ void RoadUsers::sense(const std::vector<Obj>& objs, double stamp) {
   memory_.insert(memory_.end(), found.measured.begin(), found.measured.end());
   seen_ = std::move(found.seen);
   moving_ = std::move(found.moving);
+  lead_speed_ = std::move(found.speeds);
 }
 
 // one road user: how far, and whether it is in our lane, about to be, beside it, or none of our business
@@ -478,7 +480,7 @@ void RoadUsers::place(size_t index, const std::vector<Obj>& all, double stamp, F
   const std::optional<double> shown = has_z ? std::optional<double>(round_to(o.z, 2)) : std::nullopt;
   if (in_lane(o.box, here)) {
     const double at = cut_off ? car::kBumperM : z;  // no usable distance -> as if at the bumper
-    found.add({o.cls, o.box, at}, goes, {at, o.cls, box, shown, "in lane"});
+    found.add({o.cls, o.box, at}, goes, {at, o.cls, box, shown, "in lane"}, track ? track->move_speed : 0.0);
     if (track) {
       track->lane = LaneMemory{o.cls, o.box, z, stamp};
       track->was_in = true;

@@ -86,6 +86,7 @@ class Perception {
   double stop_seen_t_ = -1e9;
   int frame_n_ = 0;
   bool look_closer_ = false;
+  mutable bool direct_ok_ = false;  // the map's heads were all read directly in the last frame: no zoomed second look
   int tile_n_ = 0;
   std::deque<std::vector<RawBox>> tiles_;  // traffic lights of the last tiles, in image pixels
 };
