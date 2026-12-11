@@ -54,6 +54,10 @@ WRONG_SIDE_M = (
 )
 LANE_OK_M = 0.8  # keeping the lane
 GRACE_AMBER_S = 2.0  # entering this long after the amber came on is a car that could not stop (the dilemma)
+# the following-gap test (T6): the same lead at 4.5 m/s, driving through the signals so that the road is long enough to settle
+LEAD_THROUGH = LEAD_ONLY.replace('maxSpeed="3"', 'maxSpeed="4.5" jmDriveAfterRedTime="1000"').replace(
+    'departSpeed="3"', 'departSpeed="4.5"'
+)
 
 # TARGET=board LINK=eth in the environment: the car runs on the RDK X5 instead of the laptop stand-in
 ENV = dict(
@@ -699,6 +703,22 @@ SCENARIOS = {
         check=check_zebra,
         env=dict(
             ROUTE_FROM='END_J01_W_J01_0,12.0', ROUTE_TO='J01_J11,20.0', HIL_ZEBRA=ZEBRA_TRIGGER_M, HIL_END_AFTER_M=95
+        ),
+    ),
+    'follow_fast': dict(
+        secs=240,
+        end_s=40,
+        check=check_follow,
+        rou=LEAD_ONLY.replace('maxSpeed="3"', 'maxSpeed="4.5"').replace('departSpeed="3"', 'departSpeed="4.5"'),
+        env=dict(ROUTE_FROM='END_J01_W_J01_0,12.0', ROUTE_TO='J11_J21,20.0', HIL_END_AFTER_M=160),
+    ),
+    'follow_acc': dict(
+        secs=300,
+        end_s=20,
+        check=check_follow,
+        rou=LEAD_THROUGH,
+        env=dict(
+            ROUTE_FROM='END_J01_W_J01_0,12.0', ROUTE_TO='J21_END_J21_E,40.0', STOP_LINE='false', HIL_END_AFTER_M=260
         ),
     ),
     'jam': dict(

@@ -88,6 +88,10 @@ if os.environ.get('LIDAR_DUMP'):  # LIDAR_DUMP=<dir>: every scan (car frame, N x
     from sensor_msgs_py import point_cloud2
     os.makedirs(os.environ['LIDAR_DUMP'], exist_ok=True)
     n.create_subscription(PointCloud2, '/hil/lidar/points', lambda m: np.save(os.path.join(os.environ['LIDAR_DUMP'], '%09.2f.npy' % now[0]), point_cloud2.read_points_numpy(m, field_names=['x', 'y', 'z'])), qos_profile_sensor_data)
+if os.environ.get('DEPTH_CHECK'):  # every box's distance beside the simulator's depth (target T1), into the run's depth.jsonl
+    sys.path.insert(0, 'scenarios')
+    import depth_rec
+    depth_rec.attach(n, sys.argv[1].replace('planner.jsonl', 'depth.jsonl'))
 t = time.time()
 try:
     while rclpy.ok() and time.time() - t < float(sys.argv[2]):
@@ -108,7 +112,7 @@ PY
 if [ "${SCENARIO:-}" = empty ]; then CROSS=-1000; HIL_CUTIN=away      # -1000: pedestrians stand at their start
   [ -n "${HIL_END_X:-}${HIL_END_AFTER_M:-}" ] || for kv in $(setting empty_env); do export "$kv"; done; fi
 if [ "${SCENARIO:-}" = lead ]; then CROSS=-1000; HIL_CUTIN=lead; export HIL_LEAD_KMH=${LEAD_KMH:-10}; fi
-timeout $((SECS + 10)) env ESTOP="${ESTOP:-}" DEST_AT="${DEST_AT:-}" DEST_QUEUE="${DEST_QUEUE:-}" DWELL_S="${DWELL_S:-10}" LIDAR_DUMP="${LIDAR_DUMP:-}" python3 "$OUT/state_rec.py" "$OUT/planner.jsonl" "$SECS" &
+timeout $((SECS + 10)) env ESTOP="${ESTOP:-}" DEST_AT="${DEST_AT:-}" DEST_QUEUE="${DEST_QUEUE:-}" DWELL_S="${DWELL_S:-10}" LIDAR_DUMP="${LIDAR_DUMP:-}" DEPTH_CHECK="${DEPTH_CHECK:-}" python3 "$OUT/state_rec.py" "$OUT/planner.jsonl" "$SECS" &
 REC=$!
 if [ "${WINDOW:-}" = min ]; then WM=--minimize; else WM=; fi
 # the window as arranged: maximised, camera and depth top left (Webots overwrites both files when it closes)
