@@ -86,3 +86,14 @@ camera: RDK Stereo Camera GS130W. Found 2026-11-25/26. Each entry: what, evidenc
 - `rdkos_info` without sudo prints "Permission denied" for cpufreq lines.
 - Python small-op overhead on loaded A55 cores: `matchTemplate` 15x15 vs 15x275 ~1.3 ms, `ndarray.std` on
   225 px ~0.7 ms (load ~4.7 with camera + jpeg + websocket + node).
+
+## 11. `hobot_stereonet` publishes nothing after the input clock steps back
+- **Upstream issue:** https://github.com/D-Robotics/hobot_stereonet/issues/50
+- `last_frame_timestamp_` is only raised, never reset (`src/stereonet_component.cpp`): after a simulator restart or a bag loop every frame
+  is dropped as "timestamp disorder" until the new clock passes the old one. Reproduced without a camera: 10 of 10 depth images before
+  the step back, 0 of 10 after.
+
+## 12. `hobot_stereonet` shutdown runs a shell command built from a destroyed static string
+- **Upstream issue:** https://github.com/D-Robotics/hobot_stereonet/issues/51
+- `performance_record.h`: the static `cmd` is destroyed before the writer thread, which calls `popen(cmd.c_str())` once more; the log shows
+  `sh: 1: <garbage>-b: not found` at every shutdown.
