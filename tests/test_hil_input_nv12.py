@@ -1,5 +1,6 @@
 """hil_input accepts the pair already converted to NV12 by the sender: the board-side output must be exactly what the
 bgr8 path produces, with the same camera_info and the same stale check. Needs ROS 2; skips otherwise."""
+
 import array
 import os
 import sys
@@ -14,7 +15,6 @@ except ImportError:
     print('skipped: ROS 2 not available')
     raise SystemExit(0)
 from builtin_interfaces.msg import Time
-from rclpy.parameter import Parameter
 
 import hil_input_node
 from stereo_geom import bgr_pair_to_nv12
@@ -26,7 +26,9 @@ n.get_clock().now = lambda: rclpy.time.Time(nanoseconds=int(clock[0] * 1e9), clo
 images, infos = [], []
 n.pub.publish = images.append
 for side in ('left', 'right'):
-    n.pub_info[side].publish = lambda m, side=side: infos.append((side, m.header.stamp.sec, m.header.stamp.nanosec, list(m.p)))
+    n.pub_info[side].publish = lambda m, side=side: infos.append(
+        (side, m.header.stamp.sec, m.header.stamp.nanosec, list(m.p))
+    )
 rng = np.random.default_rng(0)
 L, R = (rng.integers(0, 256, (352, 640, 3), np.uint8) for _ in range(2))
 stamp = Time(sec=100, nanosec=1000)
@@ -55,7 +57,12 @@ via_bgr, via_bgr_info = images.pop(), infos[:]
 infos.clear()
 n.on_nv12(nv12)
 got = images.pop()
-assert (got.encoding, got.height, got.width, got.step) == (via_bgr.encoding, via_bgr.height, via_bgr.width, via_bgr.step)
+assert (got.encoding, got.height, got.width, got.step) == (
+    via_bgr.encoding,
+    via_bgr.height,
+    via_bgr.width,
+    via_bgr.step,
+)
 assert bytes(got.data) == bytes(via_bgr.data) and got.header.stamp == via_bgr.header.stamp
 assert infos == via_bgr_info and abs(infos[1][3][3] + 22728.0) < 1e-6, infos
 for wrong in (image(bgr_pair_to_nv12(L, R)[:-640], 'nv12', 704, 640), image(L, 'bgr8', 352, 1920)):

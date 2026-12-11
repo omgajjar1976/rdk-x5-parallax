@@ -5,12 +5,12 @@ In:  /hil/planner/cmd, /hil/estop (std_msgs/Bool, true latches), /hil/estop_rese
 Out: /hil/cmd_drive  at once for each command and e-stop, and at 15 Hz, header.stamp passed through from the planner (the image's stamp). Speed 0 means full brake in the bridge; if this node dies the bridge watchdog brakes.
 Run with use_sim_time:=true.
 """
-import rclpy
-from rclpy.executors import ExternalShutdownException
+
 from ackermann_msgs.msg import AckermannDriveStamped
 from rclpy.node import Node
 from std_msgs.msg import Bool, Empty
 
+from node_main import run_node
 from planner_logic import SafetyGate
 
 
@@ -31,7 +31,7 @@ class SafetyNode(Node):
     def on_cmd(self, m):
         self.g.command(m.drive.speed, m.drive.steering_angle, self.now())
         self.src_stamp = m.header.stamp
-        self.tick()          # forward at once through the same gate; the timer keeps braking if commands stop
+        self.tick()  # forward at once through the same gate; the timer keeps braking if commands stop
 
     def on_estop(self, m):
         if m.data:
@@ -48,18 +48,13 @@ class SafetyNode(Node):
             return
         speed, steer = self.g.gate(self.now())
         m = AckermannDriveStamped()
-        m.header.stamp = self.src_stamp or self.get_clock().now().to_msg()   # passed through: the image's stamp
+        m.header.stamp = self.src_stamp or self.get_clock().now().to_msg()  # passed through: the image's stamp
         m.drive.speed, m.drive.steering_angle = float(speed), float(steer)
         self.pub.publish(m)
 
 
 def main():
-    rclpy.init()
-    node = SafetyNode()
-    try:
-        rclpy.spin(node)
-    except (KeyboardInterrupt, ExternalShutdownException):
-        pass
+    run_node(SafetyNode)
 
 
 if __name__ == '__main__':

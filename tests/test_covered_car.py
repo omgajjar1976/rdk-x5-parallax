@@ -1,8 +1,8 @@
 """A person walking in front of a car makes the stereo inside the CAR's box measure the PERSON. That is fine while it
 lasts (near side), but the planner used to REMEMBER it (box-size cap, standing hold) and stayed 10-15 m short for as long
 as the car stood: board random seeds 40 and 43, laptop seed 43.   python3 tests/test_covered_car.py [-v]"""
+
 import json
-import math
 import os
 import sys
 
@@ -20,21 +20,32 @@ bad = []
 # 1. recorded: after the person has passed, the planner must not stay far short of the real vehicle
 for r in json.load(open(os.path.join(os.path.dirname(__file__), 'data', 'covered_car_runs.json'))):
     p, short, n = new(), [], 0
-    events = sorted([(t, 0, v) for t, v in r['speed']] + [(d['arrived'], 1, d) for d in r['det']] + [(t, 2, g) for t, g in r['ticks']],
-                    key=lambda e: e[:2])
+    events = sorted(
+        [(t, 0, v) for t, v in r['speed']]
+        + [(d['arrived'], 1, d) for d in r['det']]
+        + [(t, 2, g) for t, g in r['ticks']],
+        key=lambda e: e[:2],
+    )
     for t, kind, x in events:
         if kind == 0:
             p.odometry(t, x)
         elif kind == 1:
-            p.see([Obj(c, tuple(b), float('nan') if z is None else z) for c, b, z in x['objs']], x['stamp'], arrived=x['arrived'])
+            p.see(
+                [Obj(c, tuple(b), float('nan') if z is None else z) for c, b, z in x['objs']],
+                x['stamp'],
+                arrived=x['arrived'],
+            )
         elif p.odo:
             d = p.decide(t)
             car_gaps = [z - BUMPER_M for c, _, z in p.seen if c in ('car', 'truck', 'bus')]  # the VEHICLE, not a person
-            if t >= 7.0 and x is not None and x > 18 and car_gaps:                      # the person has left the car's box
+            if t >= 7.0 and x is not None and x > 18 and car_gaps:  # the person has left the car's box
                 n += 1
                 if min(car_gaps) < 0.6 * x - 1.0:
                     short.append((round(t, 2), round(min(car_gaps), 1), x))
-    say(f"  {r['run']}: {len(short)} of {n} ticks far short" + (f', worst {min(short, key=lambda s: s[1])}' if short else ''))
+    say(
+        f'  {r["run"]}: {len(short)} of {n} ticks far short'
+        + (f', worst {min(short, key=lambda s: s[1])}' if short else '')
+    )
     if n < 10 or len(short) > 0.05 * n:
         bad.append((r['run'], len(short), n))
 

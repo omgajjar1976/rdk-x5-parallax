@@ -1,5 +1,6 @@
 """The command carries the stamp of the IMAGE it came from, unchanged through planner and safety (for T4 latency).
 Needs ROS 2 + ai_msgs sourced; skips otherwise.   python3 tests/test_stamp_chain.py"""
+
 import os
 import sys
 
@@ -11,7 +12,6 @@ except ImportError:
     print('skipped: ROS 2 / ai_msgs not available')
     raise SystemExit(0)
 from builtin_interfaces.msg import Time
-from rclpy.parameter import Parameter
 from sensor_msgs.msg import CameraInfo
 from std_msgs.msg import Float32
 
@@ -34,14 +34,15 @@ p.pub.publish, s.pub.publish = sent.append, out.append
 ci = CameraInfo(width=640, height=352)
 ci.p = [284.1, 0.0, 320.0, -22728.0, 0.0, 284.1, 176.0, 0.0, 0.0, 0.0, 1.0, 0.0]
 p.on_info(ci)
-p.tick(); s.tick()
+p.tick()
+s.tick()
 assert not sent, 'no speedometer yet: the planner stays silent'
 p.on_speed(Float32(data=0.0))
 p.tick()
 assert sent[-1].header.stamp.sec == 100, 'before any image: the send time'
 
 det = PerceptionTargets()
-det.header.stamp = Time(sec=99, nanosec=876543210)      # an exact stamp: a float round trip would change the nanoseconds
+det.header.stamp = Time(sec=99, nanosec=876543210)  # an exact stamp: a float round trip would change the nanoseconds
 n_sent = len(sent)
 p.on_detections(det)
 assert len(sent) == n_sent + 1, 'a new result is decided and sent AT ONCE, not at the next 15 Hz tick'

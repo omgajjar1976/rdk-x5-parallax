@@ -1,5 +1,6 @@
 """A box that suddenly gets TALLER but not wider (something behind merges into it) must not pull the distance near through
 the box-size cap. Recorded: two full brakes approaching the parked car (board, 2026-11-28).   python3 tests/test_tall_box.py [-v]"""
+
 import json
 import os
 import sys
@@ -17,17 +18,26 @@ def new():
 bad = []
 for r in json.load(open(os.path.join(os.path.dirname(__file__), 'data', 'tall_box_runs.json'))):
     p, brakes = new(), []
-    events = sorted([(t, 0, v) for t, v in r['speed']] + [(d['arrived'], 1, d) for d in r['det']] + [(t, 2, None) for t in r['ticks']], key=lambda e: e[:2])
+    events = sorted(
+        [(t, 0, v) for t, v in r['speed']]
+        + [(d['arrived'], 1, d) for d in r['det']]
+        + [(t, 2, None) for t in r['ticks']],
+        key=lambda e: e[:2],
+    )
     for t, kind, x in events:
         if kind == 0:
             p.odometry(t, x)
         elif kind == 1:
-            p.see([Obj(c, tuple(b), float('nan') if z is None else z) for c, b, z in x['objs']], x['stamp'], arrived=x['arrived'])
+            p.see(
+                [Obj(c, tuple(b), float('nan') if z is None else z) for c, b, z in x['objs']],
+                x['stamp'],
+                arrived=x['arrived'],
+            )
         elif p.odo:
             d = p.decide(t)
             if t >= r['at'] - 0.4 and d.reason == 'brake':
                 brakes.append((round(t, 2), round(d.gap, 1)))
-    say(f"  {r['run']}: full-brake ticks near {r['at']}: {brakes[:3]}")
+    say(f'  {r["run"]}: full-brake ticks near {r["at"]}: {brakes[:3]}')
     if brakes:
         bad.append((r['run'], brakes[0]))
 
@@ -56,7 +66,9 @@ say('  grows in both directions, stereo stuck at 20 m:', round(z, 1))
 if not z < 16.0:
     bad.append(('size cap lost for a real approach', z))
 # cut off at the picture edge: the width says nothing, so the height cap stays as it was
-edge = [((300, 178, 340, 22), 20.0)] * 20 + [((300, 166, 340, 34), 20.0)] * 8     # reaches the right edge, partly in the lane
+edge = [((300, 178, 340, 22), 20.0)] * 20 + [
+    ((300, 166, 340, 34), 20.0)
+] * 8  # reaches the right edge, partly in the lane
 z_edge = last_distance(edge, 5.0)
 say('  at the picture edge:', round(z_edge, 1))
 if not z_edge < 16.0:

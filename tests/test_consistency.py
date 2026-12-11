@@ -3,6 +3,7 @@
 A simulated car obeys the planner (accelerates/brakes at 3.5 m/s^2). The object's distance is read with the error seen on
 the board far out: small noise plus runs of 0.3-1.2 s where it reads ~25 % short or ~45 % long (1-2 px of disparity);
 beyond 11 m only. Results arrive 0.12 s late, 10 per second. 30 noise seeds."""
+
 import math
 import os
 import random
@@ -29,7 +30,13 @@ def approach(seed, cls='car', z0=40.0, x_of=lambda t: 0.0, seconds=30.0, drop=0.
             next_img = t + 0.1
             if bursts and z > 11.0 and t > burst_until:
                 r = rng.random()
-                burst, burst_until = (0.75, t + rng.uniform(0.3, 0.6)) if r < 0.04 else (1.45, t + rng.uniform(0.3, 1.2)) if r < 0.10 else (1.0, t)
+                burst, burst_until = (
+                    (0.75, t + rng.uniform(0.3, 0.6))
+                    if r < 0.04
+                    else (1.45, t + rng.uniform(0.3, 1.2))
+                    if r < 0.10
+                    else (1.0, t)
+                )
             if t > burst_until or z <= 11.0:
                 burst = 1.0
             objs, u = [], CAM['cx'] + x * CAM['fx'] / max(z, 0.1)
@@ -40,7 +47,7 @@ def approach(seed, cls='car', z0=40.0, x_of=lambda t: 0.0, seconds=30.0, drop=0.
         while pending and pending[0][0] <= t:
             arr, stamp, objs = pending.pop(0)
             p.see(objs, stamp, arrived=t)
-        if i % 3 == 0:                                   # the planner node ticks at ~15 Hz
+        if i % 3 == 0:  # the planner node ticks at ~15 Hz
             cmd = p.decide(t).speed
             log.append((i * DT, z - BUMPER_M, v, cmd))
         v_new = max(v - DECEL_MPS2 * DT, cmd) if cmd < v else min(v + DECEL_MPS2 * DT, cmd)
@@ -55,10 +62,13 @@ def approach(seed, cls='car', z0=40.0, x_of=lambda t: 0.0, seconds=30.0, drop=0.
 
 
 def spread(name, results, verbose):
-    finals = sorted(r[0] for r in results); mins = sorted(r[1] for r in results)
+    finals = sorted(r[0] for r in results)
+    mins = sorted(r[1] for r in results)
     if verbose:
-        print(f'  {name}: final gap {finals[0]:.2f} .. {finals[-1]:.2f} m, smallest in lane {mins[0]:.2f} .. {mins[-1]:.2f} m, '
-              f'times at rest {sorted({r[2] for r in results})}')
+        print(
+            f'  {name}: final gap {finals[0]:.2f} .. {finals[-1]:.2f} m, smallest in lane {mins[0]:.2f} .. {mins[-1]:.2f} m, '
+            f'times at rest {sorted({r[2] for r in results})}'
+        )
     return finals, mins
 
 
@@ -68,7 +78,11 @@ def main(verbose=False):
     res = [approach(s) for s in seeds]
     finals, mins = spread('parked car', res, verbose)
     assert mins[0] >= 2.5, ('parked car: came too close', mins[0])
-    assert finals[-1] - finals[0] <= 1.2 and finals[-1] <= 4.8, ('parked car: the stopping place depends on luck', finals[0], finals[-1])
+    assert finals[-1] - finals[0] <= 1.2 and finals[-1] <= 4.8, (
+        'parked car: the stopping place depends on luck',
+        finals[0],
+        finals[-1],
+    )
     assert all(r[3] < 0.05 for r in res), 'parked car: still moving at the end'
     # 2. the same with 10 % of detections missing
     finals, mins = spread('parked car, 10 % of detections missing', [approach(s, drop=0.10) for s in seeds], verbose)
@@ -92,7 +106,7 @@ def main(verbose=False):
     res = [approach(s, cls='person', z0=35.0, x_of=lambda t: 0.0, seconds=25.0) for s in seeds]
     finals, mins = spread('person standing in the lane', res, verbose)
     assert mins[0] >= 4.0 and all(r[3] < 0.05 for r in res), ('standing person', mins[0])
-    for r in res:                                        # once stopped for a person, no creeping forward
+    for r in res:  # once stopped for a person, no creeping forward
         first = next(k for k, (_, _, v, c) in enumerate(r[4]) if k > 10 and v < 0.05 and c == 0)
         assert r[4][first][1] - r[4][-1][1] < 0.3, ('crept towards a person', r[4][first][1], r[4][-1][1])
     print('consistency checks passed')

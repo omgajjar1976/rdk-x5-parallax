@@ -1,7 +1,7 @@
 """A person who stops just BESIDE the lane without having crossed may step in at any moment (board random seed 56: the car
 stopped for them, then sped up to 20 km/h past them; they walked on 3 m ahead of it and were hit).
 Closed loop, person seen from the side.   python3 tests/test_waiting_person.py [-v]"""
-import math
+
 import os
 import random
 import sys
@@ -10,9 +10,9 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
 from planner_logic import BUMPER_M, Obj, Planner  # noqa: E402
 
 CRUISE, DT, F = 20 / 3.6, 0.02, 284.1
-PASS_LIMIT = 1.5 + 0.3          # the passing speed, plus what the simulated car lags
-SIDE_X, WALK = 4.7, 1.38        # the person starts this far right of the camera axis and walks at this speed
-CONTACT_X = 1.07 + 0.3          # car half width + person radius
+PASS_LIMIT = 1.5 + 0.3  # the passing speed, plus what the simulated car lags
+SIDE_X, WALK = 4.7, 1.38  # the person starts this far right of the camera axis and walks at this speed
+CONTACT_X = 1.07 + 0.3  # car half width + person radius
 
 
 def drive(seed, stand_at=2.04, resume_gap=None, start_gap=17.5, cross_to=None, seconds=40.0):
@@ -27,7 +27,7 @@ def drive(seed, stand_at=2.04, resume_gap=None, start_gap=17.5, cross_to=None, s
     for i in range(int(seconds / DT)):
         t = 1.0 + i * DT
         p.odometry(t, v)
-        z = zp - pos                       # camera to person, along the road
+        z = zp - pos  # camera to person, along the road
         gap = z - BUMPER_M
         walking = walking or gap <= start_gap
         if walking:
@@ -46,7 +46,7 @@ def drive(seed, stand_at=2.04, resume_gap=None, start_gap=17.5, cross_to=None, s
                 zz = z * rng.gauss(1.0, 0.02)
                 u0, u1 = 320 + F * (px - 0.3) / z, 320 + F * (px + 0.3) / z
                 u0, u1 = max(u0, 0.0), min(u1, 639.0)
-                if u1 - u0 > 4:                     # (partly) in the picture
+                if u1 - u0 > 4:  # (partly) in the picture
                     h = F * 1.7 / z
                     objs = [Obj('person', (u0, 176 - 0.45 * h, u1 - u0, h), zz)]
             pend.append((t + 0.12, t, objs))
@@ -84,13 +84,28 @@ for g in (8.0, 6.0, 4.5, 3.5, 3.0):
         bad.append(('walks on', g, len(hits), round(max(hits), 2)))
 # 2. they never move: the car passes (no waiting for ever) and is at walking pace beside them
 r = [drive(s, resume_gap=None) for s in SEEDS]
-say(f"  stays put: passed in {sum(x['passed'] for x in r)} of 10, fastest beside them {max(x['beside'] for x in r):.2f} m/s, "
-    f"speed after passing {min(x['end_v'] for x in r):.2f} m/s")
-if not (all(x['passed'] and not x['hit'] for x in r) and max(x['beside'] for x in r) <= PASS_LIMIT and min(x['end_v'] for x in r) > 4.0):
-    bad.append(('stays put', sum(x['passed'] for x in r), round(max(x['beside'] for x in r), 2), round(min(x['end_v'] for x in r), 2)))
+say(
+    f'  stays put: passed in {sum(x["passed"] for x in r)} of 10, fastest beside them {max(x["beside"] for x in r):.2f} m/s, '
+    f'speed after passing {min(x["end_v"] for x in r):.2f} m/s'
+)
+if not (
+    all(x['passed'] and not x['hit'] for x in r)
+    and max(x['beside'] for x in r) <= PASS_LIMIT
+    and min(x['end_v'] for x in r) > 4.0
+):
+    bad.append(
+        (
+            'stays put',
+            sum(x['passed'] for x in r),
+            round(max(x['beside'] for x in r), 2),
+            round(min(x['end_v'] for x in r), 2),
+        )
+    )
 # 3. they have CROSSED and stand on the other side, still in view: the car drives on at speed (earlier requirement)
 r = [drive(s, cross_to=2.2, start_gap=20.0) for s in SEEDS]
-say(f"  crossed and stands 2.2 m the other side: top speed 3-12 m before them {min(x['near_top'] for x in r):.2f}-{max(x['near_top'] for x in r):.2f} m/s")
+say(
+    f'  crossed and stands 2.2 m the other side: top speed 3-12 m before them {min(x["near_top"] for x in r):.2f}-{max(x["near_top"] for x in r):.2f} m/s'
+)
 if not all(x['passed'] and not x['hit'] and x['near_top'] >= 3.0 for x in r):
     bad.append(('crossed', [round(x['near_top'], 1) for x in r]))
 # 4. someone standing well away from the lane (edge 4.4 m) changes nothing
@@ -101,7 +116,9 @@ if slowed:
     bad.append(('far bystander slowed', slowed))
 # 5. a dive 1 m ahead cannot be stopped for - but the car must already be at passing pace when it happens
 r = [drive(s, resume_gap=0.6) for s in SEEDS]
-say(f"  dives in 0.6 m ahead: fastest beside them before it {max(x['beside'] for x in r):.2f} m/s, contact in {sum(bool(x['hit']) for x in r)} of 10")
+say(
+    f'  dives in 0.6 m ahead: fastest beside them before it {max(x["beside"] for x in r):.2f} m/s, contact in {sum(bool(x["hit"]) for x in r)} of 10'
+)
 if max(x['beside'] for x in r) > PASS_LIMIT:
     bad.append(('fast next to a waiting person', round(max(x['beside'] for x in r), 2)))
 assert not bad, bad
