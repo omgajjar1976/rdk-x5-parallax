@@ -39,6 +39,7 @@
 
 #include "logic.hpp"
 #include "map_view.hpp"
+#include "ride_queue.hpp"
 
 using logic::Pt;
 using sensor_msgs::msg::Image;
@@ -368,7 +369,7 @@ protected:
         if (!bigMap) {
             bigMap = smallArea.contains(at);
         } else if (largeArea.contains(at)) {
-            pick(town.world(at, largeArea));
+            pick(town.world(at, largeArea), e->button() == Qt::RightButton);
         } else {
             bigMap = false;
         }
@@ -376,6 +377,7 @@ protected:
     }
     void keyPressEvent(QKeyEvent* e) override {
         if (e->key() == Qt::Key_M) bigMap = !bigMap;
+        if (e->key() == Qt::Key_C) rides.clear();
         if (e->key() == Qt::Key_Q) close();
         if (e->key() == Qt::Key_F) isFullScreen() ? showNormal() : showFullScreen();
         if (e->key() == Qt::Key_P) frozen = !frozen;
@@ -394,6 +396,9 @@ protected:
 
 private:
     TownMap town;
+    RideQueue rides;
+    double scriptStart = -1;
+    size_t scriptNext = 0;
     bool bigMap = qEnvironmentVariableIsSet("DASH_MAP"), mapShown = false, picked = false;
     const QRectF smallArea{36, 216, kMapSmall, kMapSmall}, largeArea{480, 150, 960, 880};
     std::shared_ptr<Feed> feed;
@@ -423,6 +428,8 @@ private:
             snap = feed->d;
             snapT = wall();
         }
+        scriptedClicks();
+        if (const auto go = rides.next(arrived(), wall())) feed->send_destination(QString::fromStdString(go->first), go->second);
         if (wantRecord && !video.isOpened() && !frozen) startRecording();
         if (video.isOpened()) {
             if (wall() - recordStart > 60 * opt.maxRecordMin) { stopRecording(); wantRecord = false; }
@@ -581,8 +588,26 @@ private:
         return out;
     }
 
-    void pick(const QPointF& world) {
-        if (const auto where = town.nearest(world)) feed->send_destination(where->first, where->second);
+    // Is the car on a ride (it has a destination and has not arrived)? Then a click adds a stop behind it; otherwise it goes there now.
+    bool onRide() const { return snap.state.value("map").toObject().value("goal").toArray().size() == 2 && !arrived(); }
+    bool arrived() const { return snap.state.value("reason").toString() == "arrived"; }
+    void request(const QString& road, double offset, bool goNow) {
+        if (const auto go = rides.request({road.toStdString(), offset}, onRide(), goNow))
+            feed->send_destination(QString::fromStdString(go->first), go->second);
+    }
+    void pick(const QPointF& world, bool goNow = false) {
+        if (const auto where = town.nearest(world)) request(where->first, where->second, goNow);
+    }
+    // DASH_RIDES="road,metres;road,metres": stops asked for the way a passenger would click them, a second apart from 3 s on (for tests and demos)
+    void scriptedClicks() {
+        const QString script = qEnvironmentVariable("DASH_RIDES");
+        if (script.isEmpty() || snap.state.isEmpty()) return;
+        if (scriptStart < 0) scriptStart = wall();
+        const auto stops = script.split(';', Qt::SkipEmptyParts);
+        while (scriptNext < size_t(stops.size()) && wall() - scriptStart >= 3.0 + scriptNext) {
+            const auto part = stops[int(scriptNext++)].split(',');
+            if (part.size() == 2) request(part[0], part[1].toDouble(), false);
+        }
     }
 
     void drawMap(Draw& c, const QRectF& area, bool large) {
@@ -608,13 +633,26 @@ private:
                 c.p.drawEllipse(town.screen(*p, area), large ? 12 : 7, large ? 12 : 7);
             }
         }
+        int stop = 2;  // the stops asked for after this ride, numbered
+        for (const auto& [road, offset] : rides.waiting()) {
+            if (const auto p = town.point(QString::fromStdString(road), offset)) {
+                const QPointF q = town.screen(*p, area);
+                const double r = large ? 12 : 7;
+                c.p.setBrush(QColor(12, 16, 22));
+                c.p.setPen(QPen(AMBER, 2));
+                c.p.drawEllipse(q, r, r);
+                c.p.setPen(Qt::NoPen);
+                if (large) c.text(int(q.x()) - 4, int(q.y()) + 5, QString::number(stop), 14, AMBER, 'b');
+            }
+            ++stop;
+        }
         if (at.size() == 2) {
             c.p.setBrush(GREEN);
             c.p.drawEllipse(town.screen({at[0].toDouble(), at[1].toDouble()}, area), large ? 11 : 6, large ? 11 : 6);
         }
         const QString note = car.value("note").toString();
         if (large) {
-            c.text(area.x() + 8, area.y() + 22, "click a road to set the destination  ·  M or a click outside closes", 16, DIM);
+            c.text(area.x() + 8, area.y() + 22, "click a road to add a stop  ·  right click: go there now  ·  C: clear the stops  ·  M or a click outside closes", 16, DIM);
             c.text(area.x() + 8, area.bottom() - 12, QString("green: where the car believes it is  ·  amber: destination  ·  red: reported blocked%1")
                                                       .arg(note.isEmpty() ? "" : "   |   " + note), 15, DIM);
         } else {

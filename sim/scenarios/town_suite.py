@@ -17,6 +17,7 @@ planner's log (planner.jsonl):
   jam          a road ahead is blocked and the traffic service says so: the car goes round and arrives
   new_destination  a new destination sent while driving: the car takes it up and arrives there
   zebra        a person steps onto the crossing beyond a junction in the car's lane: it stops short, waits, goes on
+  taxi_click   the same four rides, asked for as a passenger clicks them on the dashboard's map (the ride queue)
   taxi         four rides in a row: each destination reached and stood at, the passenger gets out, the next ride is sent
 
     python3 scenarios/town_suite.py [name ...]        (all when none is named)    ->  data/suite/<time>/report.txt
@@ -719,6 +720,17 @@ SCENARIOS = {
         rou=LEAD_THROUGH,
         env=dict(
             ROUTE_FROM='END_J01_W_J01_0,12.0', ROUTE_TO='J21_END_J21_E,40.0', STOP_LINE='false', HIL_END_AFTER_M=260
+        ),
+    ),
+    'taxi_click': dict(
+        secs=1900,
+        end_s=100,
+        check=check_taxi,
+        env=dict(
+            ROUTE_FROM='END_J01_W_J01_0,12.0',
+            ROUTE_TO=TAXI_RIDES[0],
+            DASH_RIDES=';'.join(TAXI_RIDES[1:]),
+            HIL_END_AFTER_M=2500,
         ),
     ),
     'jam': dict(

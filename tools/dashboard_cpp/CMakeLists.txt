@@ -17,6 +17,7 @@ find_package(ackermann_msgs REQUIRED)
 
 add_executable(parallax_dashboard dashboard.cpp)
 target_link_libraries(parallax_dashboard Qt6::Widgets ${OpenCV_LIBS})
+target_include_directories(parallax_dashboard PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_definitions(parallax_dashboard PRIVATE SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 ament_target_dependencies(parallax_dashboard rclcpp ai_msgs sensor_msgs std_msgs rosgraph_msgs ackermann_msgs)
 
