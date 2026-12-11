@@ -5,6 +5,7 @@
 
 export_monkey_patch.py comes from github.com/D-Robotics/rdk_model_zoo, branch rdk_x5,
 samples/vision/ultralytics_yolo/conversion. Needs ultralytics and onnx. Build steps: docs/benchmarks.md."""
+
 import sys
 
 weights, vendor = sys.argv[1], sys.argv[2]
@@ -19,7 +20,7 @@ path = model.export(format='onnx', simplify=False, opset=11, imgsz=size)
 import onnx  # noqa: E402
 
 graph = onnx.load(path)
-if graph.ir_version > 9:                        # the X5 compiler ships onnx 1.15, which reads up to IR 9
+if graph.ir_version > 9:  # the X5 compiler ships onnx 1.15, which reads up to IR 9
     graph.ir_version = 9
     onnx.save(graph, path)
 for out in graph.graph.output:
