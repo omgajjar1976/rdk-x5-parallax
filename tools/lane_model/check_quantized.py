@@ -18,7 +18,10 @@ def inputs(path):
     h, w = bgr.shape[:2]
     i420 = cv2.cvtColor(bgr, cv2.COLOR_BGR2YUV_I420).reshape(-1)
     y = cv2.resize(i420[: w * h].reshape(h, w), (320, 176), interpolation=cv2.INTER_AREA)
-    u, v = (cv2.resize(i420[a:b].reshape(h // 2, w // 2), (160, 88), interpolation=cv2.INTER_AREA) for a, b in ((w * h, w * h * 5 // 4), (w * h * 5 // 4, w * h * 3 // 2)))
+    u, v = (
+        cv2.resize(i420[a:b].reshape(h // 2, w // 2), (160, 88), interpolation=cv2.INTER_AREA)
+        for a, b in ((w * h, w * h * 5 // 4), (w * h * 5 // 4, w * h * 3 // 2))
+    )
     yuv = np.stack([y, u.repeat(2, 0).repeat(2, 1), v.repeat(2, 0).repeat(2, 1)], -1)[None]
     rgb = cv2.cvtColor(np.vstack([y, np.stack([u, v], -1).reshape(88, 320)]), cv2.COLOR_YUV2RGB_NV12)
     return (yuv.astype(np.int16) - 128).astype(np.int8), torch.from_numpy(rgb).permute(2, 0, 1)[None].float() / 255
@@ -41,7 +44,9 @@ def main(quantized, float_model, folder):
             iou.append((a & b).sum() / (a | b).sum())
             found.append((a & b).sum() / a.sum())
             extra.append((b & ~a).sum() / max(b.sum(), 1))
-    print(f'{len(iou)} frames: line IoU with the float model median {np.median(iou):.3f} worst {min(iou):.3f}; float line pixels kept {np.median(found):.3f}; quantised pixels that are not lines {np.median(extra):.3f}')
+    print(
+        f'{len(iou)} frames: line IoU with the float model median {np.median(iou):.3f} worst {min(iou):.3f}; float line pixels kept {np.median(found):.3f}; quantised pixels that are not lines {np.median(extra):.3f}'
+    )
 
 
 if __name__ == '__main__':

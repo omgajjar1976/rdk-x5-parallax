@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """python3 score.py scores.json: per world and method, in how many frames the true colour was read from some head, and in
 how many a colour was read that no head showed (frames: <world>_<place>_<state>, all heads showing <state>)."""
+
 import json
-import re
 import sys
 
 COLOUR = {'red': 1, 'amber': 2, 'green': 3, 'off': 0}

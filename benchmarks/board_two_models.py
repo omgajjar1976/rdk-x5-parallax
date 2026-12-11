@@ -49,8 +49,12 @@ def main(folder, seconds=30.0):
     span = time.time() - start
     network = [d for _, d in lane if d.get('source') == 'network']
     print(f'{span:.1f} s, {sent} frames sent ({sent / span:.1f}/s)')
-    print(f'lane results {len(lane)} ({len(lane) / span:.1f}/s), from the network {len(network)}; lane step median {np.median([d["ms"] for _, d in lane]):.1f} ms')
-    print(f'YOLO results {len(boxes)} ({len(boxes) / span:.1f}/s); YOLO median {np.median([p["yolo_ms"] for p in perf]):.1f} ms, whole frame {np.median([p["total_ms"] for p in perf]):.1f} ms')
+    print(
+        f'lane results {len(lane)} ({len(lane) / span:.1f}/s), from the network {len(network)}; lane step median {np.median([d["ms"] for _, d in lane]):.1f} ms'
+    )
+    print(
+        f'YOLO results {len(boxes)} ({len(boxes) / span:.1f}/s); YOLO median {np.median([p["yolo_ms"] for p in perf]):.1f} ms, whole frame {np.median([p["total_ms"] for p in perf]):.1f} ms'
+    )
 
 
 if __name__ == '__main__':

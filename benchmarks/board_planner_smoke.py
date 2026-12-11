@@ -19,10 +19,17 @@ def main(plan_path):
     node = rclpy.create_node('board_planner_smoke')
     state = {}
     node.create_subscription(String, '/hil/planner/state', lambda m: state.__setitem__('s', json.loads(m.data)), 10)
-    pub = {name: node.create_publisher(kind, topic, 10) for name, kind, topic in (
-        ('info', CameraInfo, '/image_combine_raw/right/camera_info'), ('speed', Float32, '/hil/ego/speed'),
-        ('boxes', PerceptionTargets, '/stereo_yolo/detections'), ('plan', String, '/v2x/signal_plan'),
-        ('traffic', String, '/v2x/traffic'), ('dest', String, '/v2x/destination'))}
+    pub = {
+        name: node.create_publisher(kind, topic, 10)
+        for name, kind, topic in (
+            ('info', CameraInfo, '/image_combine_raw/right/camera_info'),
+            ('speed', Float32, '/hil/ego/speed'),
+            ('boxes', PerceptionTargets, '/stereo_yolo/detections'),
+            ('plan', String, '/v2x/signal_plan'),
+            ('traffic', String, '/v2x/traffic'),
+            ('dest', String, '/v2x/destination'),
+        )
+    }
     info = CameraInfo(height=352, width=640)
     info.p = [284.109, 0.0, 320.0, -17.0, 0.0, 284.109, 176.0, 0.0, 0.0, 0.0, 1.0, 0.0]
     plan = open(plan_path).read()

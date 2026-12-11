@@ -73,8 +73,17 @@ def board(folder, out):
         lane_ms.append(lane['ms'])
         sources.append(lane.get('source', '?'))
         total_ms.append(got.get('perf', {}).get('total_ms', np.nan))
-    np.savez_compressed(out, fits=np.array(fits), masks=np.array(masks), lane_ms=np.array(lane_ms), total_ms=np.array(total_ms), sources=np.array(sources))
-    print(f'{len(fits)} frames; lane from network {sources.count("network")}; lane step median {np.median(lane_ms):.1f} ms; whole frame median {np.nanmedian(total_ms):.1f} ms')
+    np.savez_compressed(
+        out,
+        fits=np.array(fits),
+        masks=np.array(masks),
+        lane_ms=np.array(lane_ms),
+        total_ms=np.array(total_ms),
+        sources=np.array(sources),
+    )
+    print(
+        f'{len(fits)} frames; lane from network {sources.count("network")}; lane step median {np.median(lane_ms):.1f} ms; whole frame median {np.nanmedian(total_ms):.1f} ms'
+    )
 
 
 def compare(folder, board_npz, model_path):
@@ -102,8 +111,10 @@ def compare(folder, board_npz, model_path):
         if fit is not None and np.isfinite(data['fits'][k][0]):
             both += 1
             centre.append(abs(centre_y(fit, 10) - centre_y(data['fits'][k], 10)))
-    print(f'{len(data["fits"])} frames: line-pixel overlap (IoU) median {np.median(iou):.3f} worst {min(iou):.3f}; '
-          f'both find a lane on {both}; centre at 10 m differs median {np.median(centre):.3f} m, worst {max(centre):.3f} m')
+    print(
+        f'{len(data["fits"])} frames: line-pixel overlap (IoU) median {np.median(iou):.3f} worst {min(iou):.3f}; '
+        f'both find a lane on {both}; centre at 10 m differs median {np.median(centre):.3f} m, worst {max(centre):.3f} m'
+    )
 
 
 if __name__ == '__main__':

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """python3 score_node.py <off.json> <on.json>: lamps found by the car's own perception code (g3 output, second look off / on),
 in frames named <world>_<place>_<state>; at the stop line = the places 2.7 m behind it."""
+
 import json
 import re
 import sys
@@ -26,4 +27,6 @@ for world in ('city', 'sf'):
     for where, label in ((r'b2(?!\d)', 'at the stop line'), (None, 'all distances')):
         for path, name in ((sys.argv[1], 'second look off'), (sys.argv[2], 'second look on ')):
             places, got, wrong, false_green = score(path, world, where)
-            print(f'{world:4s} {label:16s} {name}: {places:2d} places | red {got["red"]:2d} amber {got["amber"]:2d} green {got["green"]:2d} | wrong colour {wrong:2d} | false green {false_green}')
+            print(
+                f'{world:4s} {label:16s} {name}: {places:2d} places | red {got["red"]:2d} amber {got["amber"]:2d} green {got["green"]:2d} | wrong colour {wrong:2d} | false green {false_green}'
+            )

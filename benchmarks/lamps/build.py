@@ -25,7 +25,7 @@ CAMERA_Z = 1.72
 BACK_M = (2.7, 7.0, 12.0, 19.0)  # camera behind the stop line
 WEBOTS = 'https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/traffic/protos'
 
-LAMPS = '''import os
+LAMPS = """import os
 from controller import Robot
 
 robot = Robot()
@@ -39,9 +39,9 @@ while robot.step(100) != -1:
         for colour, word in (('red', 'red'), ('amber', 'orange'), ('green', 'green')):
             if name.startswith(word):
                 led.set(want == colour)
-'''
+"""
 
-SHOOTER = '''import json, os
+SHOOTER = """import json, os
 from controller import Supervisor
 
 robot = Supervisor()
@@ -65,7 +65,7 @@ for state in ('red', 'amber', 'green', 'off'):
         camera.saveImage(os.path.join(out, f'{spec["world"]}_{name}_{state}.png'), 100)
 print('frames written')
 robot.simulationQuit(0)
-'''
+"""
 
 
 def shooter_node():
@@ -114,7 +114,9 @@ def city(work):
             for lane, right in (('inner', -2.7), ('outer', 2.7)):  # about the middle of the incoming half
                 turn = math.radians(4 if (k + (lane == 'outer')) % 2 else -4)
                 px, py = x - back * ux + right * uy, y - back * uy - right * ux
-                places.append((f'j{junction}e{edge}b{int(back)}{lane}', round(px, 2), round(py, 2), round(yaw + turn, 4)))
+                places.append(
+                    (f'j{junction}e{edge}b{int(back)}{lane}', round(px, 2), round(py, 2), round(yaw + turn, 4))
+                )
     write(work, 'city', text, count, places)
 
 
@@ -136,7 +138,9 @@ def sf(work, junctions=8):
             break
     text = (SIM / 'worlds' / 'rdk_sf.wbt').read_text()
     text = text[: text.index('DEF WEBOTS_VEHICLE0 BmwX5 {')]
-    extern = ''.join(f'EXTERNPROTO "{WEBOTS}/{n}.proto"\n' for n in ('TrafficLight', 'TrafficLightStandardLampGeometry'))
+    extern = ''.join(
+        f'EXTERNPROTO "{WEBOTS}/{n}.proto"\n' for n in ('TrafficLight', 'TrafficLightStandardLampGeometry')
+    )
     extern += f'EXTERNPROTO "{WEBOTS}/Pole.proto"\n'
     text = text.replace('\nWorldInfo {', f'\n{extern}WorldInfo {{', 1)
     places, count = [], 0
@@ -147,7 +151,10 @@ def sf(work, junctions=8):
         yaw = math.atan2(by - ay, bx - ax)
         ux, uy = math.cos(yaw), math.sin(yaw)
         ex, ey = bx - ox, by - oy
-        for ahead, aside in ((12.0, 3.0), (0.5, 3.0)):  # one head across the junction, one at the line, both on the right
+        for ahead, aside in (
+            (12.0, 3.0),
+            (0.5, 3.0),
+        ):  # one head across the junction, one at the line, both on the right
             px, py = ex + ahead * ux + aside * uy, ey + ahead * uy - aside * ux
             text += (
                 f'DEF LIGHT{count} Robot {{\n  translation {px:.2f} {py:.2f} 0\n  rotation 0 0 1 {yaw + math.pi:.4f}\n'
@@ -160,7 +167,14 @@ def sf(work, junctions=8):
             for lane_no in (0, min(1, len(lanes) - 1)):
                 (cx, cy), turn = shapes[lane_no][-1], math.radians(4 if (k + lane_no) % 2 else -4)
                 qx, qy = cx - ox - back * ux, cy - oy - back * uy
-                places.append((f'j{junction}b{int(back)}l{lane_no}k{len(places)}', round(qx, 2), round(qy, 2), round(yaw + turn, 4)))
+                places.append(
+                    (
+                        f'j{junction}b{int(back)}l{lane_no}k{len(places)}',
+                        round(qx, 2),
+                        round(qy, 2),
+                        round(yaw + turn, 4),
+                    )
+                )
     write(work, 'sf', text, count, places)
 
 

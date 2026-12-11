@@ -27,7 +27,10 @@ def truth(pose):
     """-> (centre y at 10 m ahead, slope) of the map lane the car is in, or None near junctions."""
     c, s = math.cos(pose['yaw']), math.sin(pose['yaw'])
     for lane in MAP['lanes']:
-        (ax, ay), (bx, by) = ((c * (p[0] - pose['x']) + s * (p[1] - pose['y']), -s * (p[0] - pose['x']) + c * (p[1] - pose['y'])) for p in (lane['shape'][0], lane['shape'][-1]))
+        (ax, ay), (bx, by) = (
+            (c * (p[0] - pose['x']) + s * (p[1] - pose['y']), -s * (p[0] - pose['x']) + c * (p[1] - pose['y']))
+            for p in (lane['shape'][0], lane['shape'][-1])
+        )
         if bx - ax <= 0 or abs(by - ay) > 0.3 * (bx - ax) or ax > 0 or bx < 20:
             continue
         y = ay + (by - ay) * (10 - ax) / (bx - ax)
@@ -40,7 +43,9 @@ def net(path):
     import torch
 
     model = torch.jit.load(path, map_location='cuda').eval()
-    size = [int(v) for v in os.path.basename(path).rsplit('_', 1)[1].split('.')[0].split('x')]  # <name>_<width>x<height>.ts
+    size = [
+        int(v) for v in os.path.basename(path).rsplit('_', 1)[1].split('.')[0].split('x')
+    ]  # <name>_<width>x<height>.ts
 
     def mask(bgr):
         rgb = cv2.cvtColor(cv2.resize(bgr, tuple(size), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2RGB)
@@ -70,7 +75,9 @@ def main(frames, gt_path, specs):
         for f, y in scored:
             bgr = cv2.imread(f)
             lines = mask(bgr) if mask else None
-            grey = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY) if not mask else np.zeros(bgr.shape[:2], np.uint8)  # network alone: no fallback
+            grey = (
+                cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY) if not mask else np.zeros(bgr.shape[:2], np.uint8)
+            )  # network alone: no fallback
             fit = tracker.update(grey, lines)
             if y is None:
                 continue
@@ -81,7 +88,9 @@ def main(frames, gt_path, specs):
                 heading.append(abs(fit[1] + 2 * fit[2] * 10 - y[1]))
                 half.append(abs(fit[3] - LANE_M / 2))
         q = lambda v, p: float(np.percentile(v, p)) if v else float('nan')
-        print(f'{name:14s} lane found {found}/{n}  centre error m: median {q(centre, 50):.3f} 95th {q(centre, 95):.3f}  heading error rad: median {q(heading, 50):.4f} 95th {q(heading, 95):.4f}  half-width error median {q(half, 50):.3f}')
+        print(
+            f'{name:14s} lane found {found}/{n}  centre error m: median {q(centre, 50):.3f} 95th {q(centre, 95):.3f}  heading error rad: median {q(heading, 50):.4f} 95th {q(heading, 95):.4f}  half-width error median {q(half, 50):.3f}'
+        )
 
 
 if __name__ == '__main__':

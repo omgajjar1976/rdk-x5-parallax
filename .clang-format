@@ -1,0 +1,6 @@
+# C++ style of this repository: clang-format (Google, 120 columns).
+BasedOnStyle: Google
+ColumnLimit: 120
+DerivePointerAlignment: false
+PointerAlignment: Left
+AllowShortIfStatementsOnASingleLine: AllIfsAndElse
