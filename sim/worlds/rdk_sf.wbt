@@ -33,6 +33,11 @@ IMPORTABLE EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R20
 IMPORTABLE EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/vehicles/protos/generic/MotorbikeSimple.proto"
 IMPORTABLE EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/vehicles/protos/generic/MotorbikeDriver.proto"
 
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/humans/pedestrian/protos/Pedestrian.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/vehicles/protos/tesla/TeslaModel3Simple.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/traffic/protos/Pole.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/traffic/protos/TrafficLight.proto"
+EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2025a/projects/objects/traffic/protos/TrafficLightStandardLampGeometry.proto"
 WorldInfo {
   info [
     "World generated using the Open Street Map to Webots importer"
@@ -25960,10 +25965,23 @@ DEF parking Transform {
 }
 DEF WEBOTS_VEHICLE0 BmwX5 {
   translation -373.71 -399.89 0.4
-  rotation 0 0 1 0.8078
+  rotation 0 0 1 0.8076
   name "ego"
   controller "ros_bridge"
   supervisor TRUE
+  sensorsSlotFront [
+    Lidar {
+      translation 0.1 0 -0.2
+      name "front_lidar"
+      horizontalResolution 360
+      fieldOfView 3.14159
+      verticalFieldOfView 0.35
+      numberOfLayers 8
+      minRange 0.2
+      maxRange 40
+      noise 0.0005
+    }
+  ]
   sensorsSlotTop [
     Camera {
       translation 0.72 0.040 -0.05
@@ -25992,9 +26010,138 @@ DEF WEBOTS_VEHICLE0 BmwX5 {
       maxRange 80.0
     }
   ]
+  sensorsSlotCenter [
+    GPS {
+    }
+    Gyro {
+    }
+  ]
+}
+DEF WEBOTS_VEHICLE1 TeslaModel3Simple {
+  translation -331.47 -357.28 0.4
+  rotation 0 0 1 0.7890
+  name "lane_changer"
+}
+Robot {
+  name "scenario"
+  controller "lane_change_actor"
+  supervisor TRUE
 }
 SumoInterface {
   laneChangeDelay 0
   gui FALSE
   radius 150
+}
+DEF HIL_PED_A Pedestrian {
+  translation -358.28 -372.93 1.27
+  name "pedestrian_a"
+  controllerArgs ["--trajectory=-358.28 -372.93, -346.93 -384.20", "--speed=1.2"]
+}
+DEF HIL_PED_B Pedestrian {
+  translation -345.52 -382.78 1.27
+  name "pedestrian_b"
+  controllerArgs ["--trajectory=-345.52 -382.78, -356.87 -371.51", "--speed=1.0"]
+  shirtColor 0.8 0.2 0.2
+}
+Pose {
+  translation -201.59 -234.44 0.026
+  rotation 0 0 1 1.0686
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.9 0.9 0.9
+        roughness 1
+        metalness 0
+      }
+      castShadows FALSE
+      geometry Box {
+        size 0.35 6.55 0.004
+      }
+    }
+  ]
+}
+Pose {
+  translation -209.47 -226.28 0.026
+  rotation 0 0 1 0.4546
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.9 0.9 0.9
+        roughness 1
+        metalness 0
+      }
+      castShadows FALSE
+      geometry Box {
+        size 0.35 3.05 0.004
+      }
+    }
+  ]
+}
+Pose {
+  translation -203.80 -206.99 0.026
+  rotation 0 0 1 -0.7759
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.9 0.9 0.9
+        roughness 1
+        metalness 0
+      }
+      castShadows FALSE
+      geometry Box {
+        size 0.35 13.55 0.004
+      }
+    }
+  ]
+}
+Robot {
+  translation -193.50 -229.48 0
+  rotation 0 0 1 4.2102
+  name "signal 419633751 near"
+  controller "hil_signal_post"
+  controllerArgs ["A"]
+  children [
+    Pole {
+      slot [
+        TrafficLight {
+          lamp_geometry TrafficLightStandardLampGeometry {
+          }
+        }
+      ]
+    }
+  ]
+}
+Robot {
+  translation -201.21 -225.53 0
+  rotation 0 0 1 3.5961
+  name "signal 1575641871 near"
+  controller "hil_signal_post"
+  controllerArgs ["A"]
+  children [
+    Pole {
+      slot [
+        TrafficLight {
+          lamp_geometry TrafficLightStandardLampGeometry {
+          }
+        }
+      ]
+    }
+  ]
+}
+Robot {
+  translation -203.65 -218.62 0
+  rotation 0 0 1 2.3657
+  name "signal 397145254 near"
+  controller "hil_signal_post"
+  controllerArgs ["B"]
+  children [
+    Pole {
+      slot [
+        TrafficLight {
+          lamp_geometry TrafficLightStandardLampGeometry {
+          }
+        }
+      ]
+    }
+  ]
 }

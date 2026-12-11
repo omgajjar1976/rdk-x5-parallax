@@ -1,0 +1,6 @@
+{
+  "comment": "Test settings of the city world. The car itself reads only lane_width_m (a map value).",
+  "lane_width_m": 5.38,
+  "car_env": {},
+  "empty_env": {"HIL_END_Y": "-55"}
+}

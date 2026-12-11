@@ -1,0 +1,14 @@
+{
+  "comment": "Written by make_sf_world.py. The car itself reads only lane_width_m (a map value).",
+  "lane_width_m": 3.5,
+  "route_from": "419633751_1,0.0",
+  "route_to": "255168047_1,40.0",
+  "stop_back_m": 8.75,
+  "signal_heads": "8.26,-6.45,2.4,1/7.99,2.21,2.4,0/12.85,7.69,2.4,0",
+  "car_env": {
+    "HIL_PARK_AT": "-331.47,-357.28,0.7890"
+  },
+  "empty_env": {
+    "HIL_END_AFTER_M": "150"
+  }
+}

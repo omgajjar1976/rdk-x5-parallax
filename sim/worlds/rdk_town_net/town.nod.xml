@@ -1,0 +1,23 @@
+<nodes>
+  <node id="J00" x="-79.00" y="-79.00" type="traffic_light" shape="-89.75,-89.75 -68.25,-89.75 -68.25,-68.25 -89.75,-68.25"/>
+  <node id="J01" x="-79.00" y="0.00" type="traffic_light" shape="-89.75,-10.75 -68.25,-10.75 -68.25,10.75 -89.75,10.75"/>
+  <node id="J02" x="-79.00" y="79.00" type="traffic_light" shape="-89.75,68.25 -68.25,68.25 -68.25,89.75 -89.75,89.75"/>
+  <node id="J10" x="0.00" y="-79.00" type="traffic_light" shape="-10.75,-89.75 10.75,-89.75 10.75,-68.25 -10.75,-68.25"/>
+  <node id="J11" x="0.00" y="0.00" type="traffic_light" shape="-10.75,-10.75 10.75,-10.75 10.75,10.75 -10.75,10.75"/>
+  <node id="J12" x="0.00" y="79.00" type="traffic_light" shape="-10.75,68.25 10.75,68.25 10.75,89.75 -10.75,89.75"/>
+  <node id="J20" x="79.00" y="-79.00" type="traffic_light" shape="68.25,-89.75 89.75,-89.75 89.75,-68.25 68.25,-68.25"/>
+  <node id="J21" x="79.00" y="0.00" type="traffic_light" shape="68.25,-10.75 89.75,-10.75 89.75,10.75 68.25,10.75"/>
+  <node id="J22" x="79.00" y="79.00" type="traffic_light" shape="68.25,68.25 89.75,68.25 89.75,89.75 68.25,89.75"/>
+  <node id="END_J00_W" x="-138.50" y="-79.00" type="dead_end"/>
+  <node id="END_J00_S" x="-79.00" y="-138.50" type="dead_end"/>
+  <node id="END_J01_W" x="-138.50" y="0.00" type="dead_end"/>
+  <node id="END_J02_W" x="-138.50" y="79.00" type="dead_end"/>
+  <node id="END_J02_N" x="-79.00" y="138.50" type="dead_end"/>
+  <node id="END_J10_S" x="0.00" y="-138.50" type="dead_end"/>
+  <node id="END_J12_N" x="0.00" y="138.50" type="dead_end"/>
+  <node id="END_J20_E" x="138.50" y="-79.00" type="dead_end"/>
+  <node id="END_J20_S" x="79.00" y="-138.50" type="dead_end"/>
+  <node id="END_J21_E" x="138.50" y="0.00" type="dead_end"/>
+  <node id="END_J22_E" x="138.50" y="79.00" type="dead_end"/>
+  <node id="END_J22_N" x="79.00" y="138.50" type="dead_end"/>
+</nodes>

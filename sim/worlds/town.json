@@ -1,0 +1,11 @@
+{
+  "comment": "Written by make_town.py. The car itself reads only lane_width_m (a map value); the signal heads come from the map.",
+  "lane_width_m": 5.38,
+  "route_from": "END_J01_W_J01_0,12.0",
+  "route_to": "J21_END_J21_E,20.0",
+  "stop_back_m": 8.75,
+  "car_env": {},
+  "empty_env": {
+    "HIL_END_AFTER_M": "110"
+  }
+}

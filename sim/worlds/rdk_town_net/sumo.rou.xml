@@ -1,0 +1,27 @@
+<routes>
+  <vType id="town" lcStrategy="0" lcSpeedGain="0" lcKeepRight="0" lcCooperative="0"/>
+  <route id="row0_east" edges="END_J00_W_J00 J00_J10 J10_J20 J20_END_J20_E"/>
+  <route id="row0_west" edges="END_J20_E_J20 J20_J10 J10_J00 J00_END_J00_W"/>
+  <route id="row1_east" edges="END_J01_W_J01 J01_J11 J11_J21 J21_END_J21_E"/>
+  <route id="row1_west" edges="END_J21_E_J21 J21_J11 J11_J01 J01_END_J01_W"/>
+  <route id="row2_east" edges="END_J02_W_J02 J02_J12 J12_J22 J22_END_J22_E"/>
+  <route id="row2_west" edges="END_J22_E_J22 J22_J12 J12_J02 J02_END_J02_W"/>
+  <route id="col0_north" edges="END_J00_S_J00 J00_J01 J01_J02 J02_END_J02_N"/>
+  <route id="col0_south" edges="END_J02_N_J02 J02_J01 J01_J00 J00_END_J00_S"/>
+  <route id="col1_north" edges="END_J10_S_J10 J10_J11 J11_J12 J12_END_J12_N"/>
+  <route id="col1_south" edges="END_J12_N_J12 J12_J11 J11_J10 J10_END_J10_S"/>
+  <route id="col2_north" edges="END_J20_S_J20 J20_J21 J21_J22 J22_END_J22_N"/>
+  <route id="col2_south" edges="END_J22_N_J22 J22_J21 J21_J20 J20_END_J20_S"/>
+  <flow id="f_row0_east" route="row0_east" type="town" begin="0" end="3600" period="30" departLane="random" departSpeed="max"/>
+  <flow id="f_row0_west" route="row0_west" type="town" begin="3" end="3600" period="30" departLane="random" departSpeed="max"/>
+  <flow id="f_row1_east" route="row1_east" type="town" begin="6" end="3600" period="30" departLane="random" departSpeed="max"/>
+  <flow id="f_row1_west" route="row1_west" type="town" begin="9" end="3600" period="30" departLane="random" departSpeed="max"/>
+  <flow id="f_row2_east" route="row2_east" type="town" begin="12" end="3600" period="30" departLane="random" departSpeed="max"/>
+  <flow id="f_row2_west" route="row2_west" type="town" begin="15" end="3600" period="30" departLane="random" departSpeed="max"/>
+  <flow id="f_col0_north" route="col0_north" type="town" begin="18" end="3600" period="30" departLane="random" departSpeed="max"/>
+  <flow id="f_col0_south" route="col0_south" type="town" begin="21" end="3600" period="30" departLane="random" departSpeed="max"/>
+  <flow id="f_col1_north" route="col1_north" type="town" begin="24" end="3600" period="30" departLane="random" departSpeed="max"/>
+  <flow id="f_col1_south" route="col1_south" type="town" begin="27" end="3600" period="30" departLane="random" departSpeed="max"/>
+  <flow id="f_col2_north" route="col2_north" type="town" begin="30" end="3600" period="30" departLane="random" departSpeed="max"/>
+  <flow id="f_col2_south" route="col2_south" type="town" begin="33" end="3600" period="30" departLane="random" departSpeed="max"/>
+</routes>
