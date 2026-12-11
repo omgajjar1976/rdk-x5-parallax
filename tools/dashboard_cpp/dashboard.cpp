@@ -57,7 +57,11 @@ double stampOf(const builtin_interfaces::msg::Time& t) { return t.sec + t.nanose
 cv::Scalar bgr(const QColor& c) { return cv::Scalar(c.blue(), c.green(), c.red()); }
 
 using Series = std::deque<std::pair<double, double>>;            // (wall time, value)
-void push(Series& s, double t, double v) { s.emplace_back(t, v); if (s.size() > 400) s.pop_front(); }
+// kept by AGE: the charts show the last KEEP_S seconds, and a fast series (the speed, 50 Hz) held 400 samples = a third of them
+void push(Series& s, double t, double v) {
+    s.emplace_back(t, v);
+    while (!s.empty() && t - s.front().first > KEEP_S + 2.0) s.pop_front();
+}
 
 struct Det {
     QString name;
@@ -156,7 +160,7 @@ public:
         sub<std_msgs::msg::String>("/stereo_yolo/perf", 10, [this](const std_msgs::msg::String& s) {
             const QJsonObject o = json(s.data);
             d.perf.push_back({wall(), o["unpack_ms"].toDouble(), o["yolo_ms"].toDouble(), o["stereo_ms"].toDouble(), o["total_ms"].toDouble()});
-            if (d.perf.size() > 400) d.perf.pop_front();
+            while (!d.perf.empty() && wall() - d.perf.front().t > KEEP_S + 2.0) d.perf.pop_front();
         });
         destination = create_publisher<std_msgs::msg::String>("/v2x/destination", 10);
         sub<std_msgs::msg::String>("/v2x/traffic", 1, [this](const std_msgs::msg::String& s) { d.traffic = json(s.data); });
@@ -616,15 +620,18 @@ private:
         QStringList route;
         for (const auto& r : car.value("route").toArray()) route << r.toString();
         const double px = town.scale(area);
-        auto draw = [&](const TownMap::Lane& l, const QColor& colour, double width) {
+        auto draw = [&](const TownMap::Road& r, const QColor& colour, double width) {
             c.p.setPen(QPen(colour, std::max(1.0, width), Qt::SolidLine, Qt::RoundCap));
-            for (size_t i = 0; i + 1 < l.shape.size(); ++i) c.p.drawLine(town.screen(l.shape[i], area), town.screen(l.shape[i + 1], area));
+            for (size_t i = 0; i + 1 < r.centre.size(); ++i) c.p.drawLine(town.screen(r.centre[i], area), town.screen(r.centre[i + 1], area));
         };
-        for (const auto& l : town.lanes) draw(l, QColor(96, 104, 116), 4.6 * px);
-        for (const auto& l : town.lanes)
-            if (route.contains(l.road)) draw(l, ACC, 2.6 * px);
-        for (const auto& l : town.lanes)
-            if (snap.traffic.contains(l.road)) draw(l, RED, 3.4 * px);
+        auto any = [&](const TownMap::Road& r, auto&& has) {
+            return std::any_of(r.lanes.begin(), r.lanes.end(), [&](const QString& id) { return has(id); });
+        };
+        for (const auto& r : town.roads) draw(r, QColor(96, 104, 116), 3.0 * px);  // one line per road
+        for (const auto& r : town.roads)
+            if (any(r, [&](const QString& id) { return route.contains(id); })) draw(r, ACC, 1.7 * px);
+        for (const auto& r : town.roads)
+            if (any(r, [&](const QString& id) { return snap.traffic.contains(id); })) draw(r, RED, 2.2 * px);
         c.p.setPen(Qt::NoPen);
         const QJsonArray goal = car.value("goal").toArray(), at = car.value("at").toArray();
         if (goal.size() == 2) {
