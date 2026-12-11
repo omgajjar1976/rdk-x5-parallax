@@ -233,9 +233,18 @@ struct Draw {
         return f;
     }
     static double width(const QString& s, int size, char weight = 'r') { return QFontMetricsF(font(size, weight)).horizontalAdvance(s); }
+    static QString fit(const QString& s, int size, char weight, double maxW) { return QFontMetricsF(font(size, weight)).elidedText(s, Qt::ElideRight, int(maxW)); }
+    // a small label in capitals with air between the letters
+    void label(double x, double y, const QString& s, int size, const QColor& c, const char* anchor = "ls") {
+        spacing = 1.1;
+        text(x, y, s.toUpper(), size, c, 'm', anchor);
+        spacing = 0;
+    }
     // anchor: first letter l/m/r (horizontal), second s/m (baseline / middle), as in Pillow
+    double spacing = 0;  // letter spacing in px for the next text() calls (small caps labels)
     void text(double x, double y, const QString& s, int size = 15, const QColor& c = INK, char weight = 'r', const char* anchor = "ls") {
-        const QFont f = font(size, weight);
+        QFont f = font(size, weight);
+        if (spacing != 0) f.setLetterSpacing(QFont::AbsoluteSpacing, spacing);
         const QFontMetricsF fm(f);
         if (anchor[0] == 'r') x -= fm.horizontalAdvance(s);
         if (anchor[0] == 'm') x -= fm.horizontalAdvance(s) / 2;
@@ -256,12 +265,46 @@ struct Draw {
         text(x + w / 2, y, s, size, BLACK, 'b', "mm");
         return w;
     }
+    // a panel: a soft vertical gradient, a hairline edge, and a small orange tab beside its title
+    void panel(double x, double y, double w, double h, double radius = 14) {
+        QLinearGradient g(x, y, x, y + h);
+        g.setColorAt(0, QColor(25, 32, 44));
+        g.setColorAt(1, QColor(17, 22, 31));
+        p.setPen(QPen(QColor(255, 255, 255, 20), 1));
+        p.setBrush(g);
+        p.drawRoundedRect(QRectF(x + 0.5, y + 0.5, w - 1, h - 1), radius, radius);
+    }
     QRect card(int x, int y, int w, int h, const QString& title, const QString& note = "", const QColor& noteColor = DIM) {
-        rect(x, y, w, h, CARD, 12);
-        rect(x + 14, y + 12, 3, 14, ACC, 1);
-        text(x + 24, y + 24, title.toUpper(), 13, INK, 'b');
-        if (!note.isEmpty()) text(x + w - 14, y + 24, note, 13, noteColor, 'r', "rs");
+        panel(x, y, w, h);
+        QLinearGradient tab(x + 14, y + 10, x + 14, y + 28);
+        tab.setColorAt(0, ACC);
+        tab.setColorAt(1, QColor(255, 176, 96));
+        p.setPen(Qt::NoPen);
+        p.setBrush(tab);
+        p.drawRoundedRect(QRectF(x + 14, y + 11, 4, 16), 2, 2);
+        label(x + 26, y + 24, title, 12, INK);
+        if (!note.isEmpty()) text(x + w - 14, y + 24, fit(note, 12, 'r', w * 0.62), 12, noteColor, 'r', "rs");
         return QRect(x + 10, y + 36, w - 20, h - 46);
+    }
+    // the last seconds of a series as a small line with its area, for the KPI tiles
+    void spark(double x, double y, double w, double h, const Series& series, double now, const QColor& col) {
+        std::vector<std::pair<double, double>> pts;
+        double top = 1e-9;
+        for (const auto& [t, v] : series)
+            if (now - t >= 0 && now - t <= KEEP_S) pts.emplace_back(t, v), top = std::max(top, v);
+        if (pts.size() < 3) return;
+        QPolygonF poly;
+        for (const auto& [t, v] : pts) poly << QPointF(x + w - w * (now - t) / KEEP_S, y + h - h * std::clamp(v / (top * 1.1), 0.0, 1.0));
+        QPolygonF area = poly;
+        area << QPointF(poly.last().x(), y + h) << QPointF(poly.first().x(), y + h);
+        QColor shade = col;
+        shade.setAlpha(36);
+        p.setPen(Qt::NoPen);
+        p.setBrush(shade);
+        p.drawPolygon(area);
+        p.setBrush(Qt::NoBrush);
+        p.setPen(QPen(col, 1.8, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        p.drawPolyline(poly);
     }
     // Fit the image into the box, aspect kept. It is resized to the screen's own pixels first (cheap and sharp).
     // -> the logical rectangle it covers; `scale` = logical pixels per image pixel.
@@ -286,12 +329,14 @@ struct Draw {
         if (scale) *scale = s;
         return to;
     }
-    void tile(int x, int y, int w, int h, const QString& label, const QString& value, const QString& unit, const QString& sub, const QColor& c) {
-        rect(x, y, w, h, CARD, 12);
-        text(x + 18, y + 26, label.toUpper(), 12, DIM, 'm');
-        text(x + 18, y + 65, value, 38, c, 'b');
-        if (!unit.isEmpty()) text(x + 24 + width(value, 38, 'b'), y + 65, unit, 17, DIM, 'm');
-        text(x + w - 16, y + 26, sub, 12, FAINT, 'r', "rs");
+    void tile(int x, int y, int w, int h, const QString& name, const QString& value, const QString& unit, const QString& sub, const QColor& c,
+              const Series* trend = nullptr, double now = 0) {
+        panel(x, y, w, h);
+        label(x + 18, y + 25, name, 11, DIM);
+        text(x + 18, y + 66, value, 40, c, 'b');
+        if (!unit.isEmpty()) text(x + 24 + width(value, 40, 'b'), y + 66, unit, 16, DIM, 'm');
+        text(x + w - 16, y + 25, fit(sub, 12, 'r', w * 0.5), 12, FAINT, 'r', "rs");
+        if (trend) spark(x + w - 118, y + 38, 102, 36, *trend, now, c == INK ? ACC : c);
     }
     struct Line { QString label; QColor color; Series pts; };
     void chart(int x, int y, int w, int h, const std::vector<Line>& lines, double now, double floor) {
@@ -373,7 +418,7 @@ protected:
         if (!bigMap) {
             bigMap = smallArea.contains(at);
         } else if (largeArea.contains(at)) {
-            pick(town.world(at, largeArea), e->button() == Qt::RightButton);
+            pick(town.world(at, artArea(largeArea, true)), e->button() == Qt::RightButton);
         } else {
             bigMap = false;
         }
@@ -401,6 +446,7 @@ protected:
 private:
     TownMap town;
     RideQueue rides;
+    std::deque<QPointF> trail;  // where the car has been, for the map
     double scriptStart = -1;
     size_t scriptNext = 0;
     bool bigMap = qEnvironmentVariableIsSet("DASH_MAP"), mapShown = false, picked = false;
@@ -614,69 +660,186 @@ private:
         }
     }
 
-    void drawMap(Draw& c, const QRectF& area, bool large) {
+    // The town as a map: city blocks, one road band per street with its centre line, the route drawn on it with arrows, the destination and the
+    // stops asked for as pins, the car with the way it has come. All of it from the car's own map and its own idea of where it is.
+    static QRectF artArea(const QRectF& a, bool large) { return large ? QRectF(a.x(), a.y() + 62, a.width(), a.height() - 100) : a; }
+    void drawMap(Draw& c, const QRectF& card, bool large) {
+        const QRectF area = artArea(card, large);
         const QJsonObject car = snap.state.value("map").toObject();
-        c.rect(area.x() - 6, area.y() - 6, area.width() + 12, area.height() + 12, QColor(12, 16, 22, large ? 250 : 215), 12);
+        c.rect(card.x() - 6, card.y() - 6, card.width() + 12, card.height() + 12, QColor(9, 12, 18, large ? 250 : 225), 14);
+        c.p.setRenderHint(QPainter::Antialiasing, true);
+        c.p.save();
+        c.p.setClipRect(area);
         QStringList route;
         for (const auto& r : car.value("route").toArray()) route << r.toString();
         const double px = town.scale(area);
-        auto draw = [&](const TownMap::Road& r, const QColor& colour, double width) {
-            c.p.setPen(QPen(colour, std::max(1.0, width), Qt::SolidLine, Qt::RoundCap));
-            for (size_t i = 0; i + 1 < r.centre.size(); ++i) c.p.drawLine(town.screen(r.centre[i], area), town.screen(r.centre[i + 1], area));
+        const double band = 2 * TownMap::kHalfRoadM * px * 0.92;
+        auto to_screen = [&](const std::vector<QPointF>& pts) {
+            QPolygonF poly;
+            for (const QPointF& q : pts) poly << town.screen(q, area);
+            return poly;
         };
-        auto any = [&](const TownMap::Road& r, auto&& has) {
-            return std::any_of(r.lanes.begin(), r.lanes.end(), [&](const QString& id) { return has(id); });
-        };
-        for (const auto& r : town.roads) draw(r, QColor(96, 104, 116), 3.0 * px);  // one line per road
-        for (const auto& r : town.roads)
-            if (any(r, [&](const QString& id) { return route.contains(id); })) draw(r, ACC, 1.7 * px);
-        for (const auto& r : town.roads)
-            if (any(r, [&](const QString& id) { return snap.traffic.contains(id); })) draw(r, RED, 2.2 * px);
-        c.p.setPen(Qt::NoPen);
+        // blocks between the signalled junctions
+        std::vector<double> xs, ys;
+        for (const auto& j : town.junctions)
+            if (j.signalled) xs.push_back(j.at.x()), ys.push_back(j.at.y());
+        std::sort(xs.begin(), xs.end());
+        std::sort(ys.begin(), ys.end());
+        xs.erase(std::unique(xs.begin(), xs.end(), [](double a, double b) { return std::abs(a - b) < 1; }), xs.end());
+        ys.erase(std::unique(ys.begin(), ys.end(), [](double a, double b) { return std::abs(a - b) < 1; }), ys.end());
+        const double inset = TownMap::kHalfRoadM + 1.5;
+        c.p.setPen(QPen(QColor(38, 47, 62), 1.2));
+        c.p.setBrush(QColor(22, 28, 39));
+        for (size_t i = 0; i + 1 < xs.size(); ++i)
+            for (size_t j = 0; j + 1 < ys.size(); ++j) {
+                const QPointF a = town.screen({xs[i] + inset, ys[j + 1] - inset}, area), b = town.screen({xs[i + 1] - inset, ys[j] + inset}, area);
+                c.p.drawRoundedRect(QRectF(a, b), 7, 7);
+            }
+        // roads: an edge, then the asphalt on top, so the junctions are clean
+        for (const int pass : {0, 1}) {
+            c.p.setBrush(Qt::NoBrush);
+            c.p.setPen(QPen(pass == 0 ? QColor(74, 87, 108) : QColor(36, 43, 56), pass == 0 ? band + 3.0 : band, Qt::SolidLine, Qt::FlatCap, Qt::RoundJoin));
+            for (const auto& r : town.roads) c.p.drawPolyline(to_screen(r.centre));
+        }
+        QPen dash(QColor(176, 186, 204, 120), std::max(1.0, 0.45 * px));
+        dash.setDashPattern({5.0, 5.0});
+        c.p.setPen(dash);
+        for (const auto& r : town.roads) c.p.drawPolyline(to_screen(r.core));
+        // blocked roads
+        for (const auto& r : town.roads) {
+            const bool blocked = std::any_of(r.lanes.begin(), r.lanes.end(), [&](const QString& id) { return snap.traffic.contains(id); });
+            if (!blocked) continue;
+            c.p.setPen(QPen(QColor(RED.red(), RED.green(), RED.blue(), 150), band * 0.55, Qt::SolidLine, Qt::FlatCap));
+            c.p.drawPolyline(to_screen(r.core));
+        }
+        if (large)
+            for (const auto& j : town.junctions)
+                if (j.signalled) c.text(town.screen(j.at, area).x(), town.screen(j.at, area).y() + 4, j.name, 11, QColor(120, 132, 152), 'm', "ms");
+        // the route: a soft glow, the line, and arrows along it
         const QJsonArray goal = car.value("goal").toArray(), at = car.value("at").toArray();
-        if (goal.size() == 2) {
-            if (const auto p = town.point(goal[0].toString(), goal[1].toDouble())) {
-                c.p.setBrush(AMBER);
-                c.p.drawEllipse(town.screen(*p, area), large ? 12 : 7, large ? 12 : 7);
+        std::optional<QPointF> here;
+        if (at.size() == 2) here = QPointF(at[0].toDouble(), at[1].toDouble());
+        const QPolygonF line = to_screen(town.route_path(route, here));
+        if (line.size() >= 2) {
+            c.p.setBrush(Qt::NoBrush);
+            c.p.setPen(QPen(QColor(ACC.red(), ACC.green(), ACC.blue(), 50), band * 0.28 + 5, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+            c.p.drawPolyline(line);
+            c.p.setPen(QPen(ACC, std::max(3.0, band * 0.2), Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+            c.p.drawPolyline(line);
+            const double every = large ? 46 : 30;
+            double carried = every / 2;
+            c.p.setPen(QPen(QColor(255, 255, 255, 235), large ? 2.2 : 1.6, Qt::SolidLine, Qt::RoundCap));
+            for (int i = 0; i + 1 < line.size(); ++i) {
+                const QPointF d = line[i + 1] - line[i];
+                const double len = std::hypot(d.x(), d.y());
+                if (len < 1e-6) continue;
+                const QPointF u = d / len, n(-u.y(), u.x());
+                for (double t = carried; t < len; t += every) {
+                    const QPointF m = line[i] + u * t, k = large ? QPointF(5, 5) : QPointF(3.5, 3.5);
+                    c.p.drawLine(m - u * k.x() + n * k.y(), m + u * k.x());
+                    c.p.drawLine(m - u * k.x() - n * k.y(), m + u * k.x());
+                    carried = every - std::fmod(len - t, every);
+                }
+                carried = std::fmod(carried, every);
             }
         }
-        int stop = 2;  // the stops asked for after this ride, numbered
+        // pins: the destination, and the stops asked for after it (numbered)
+        auto pin = [&](const QPointF& q, const QColor& colour, const QString& label) {
+            const double r = large ? 12 : 7;
+            QPainterPath path;
+            path.moveTo(q);
+            path.lineTo(q + QPointF(-r * 0.75, -r * 1.45));
+            path.arcTo(QRectF(q.x() - r, q.y() - r * 2.45, 2 * r, 2 * r), 215, -250);
+            path.closeSubpath();
+            c.p.setPen(QPen(QColor(9, 12, 18), 1.5));
+            c.p.setBrush(colour);
+            c.p.drawPath(path);
+            c.p.setBrush(QColor(9, 12, 18));
+            c.p.drawEllipse(QPointF(q.x(), q.y() - r * 1.45), r * 0.42, r * 0.42);
+            if (large && !label.isEmpty()) c.text(q.x(), q.y() - r * 1.45 + 5, label, 13, colour, 'b', "ms");
+        };
+        int stop = 2;
         for (const auto& [road, offset] : rides.waiting()) {
-            if (const auto p = town.point(QString::fromStdString(road), offset)) {
-                const QPointF q = town.screen(*p, area);
-                const double r = large ? 12 : 7;
-                c.p.setBrush(QColor(12, 16, 22));
-                c.p.setPen(QPen(AMBER, 2));
-                c.p.drawEllipse(q, r, r);
-                c.p.setPen(Qt::NoPen);
-                if (large) c.text(int(q.x()) - 4, int(q.y()) + 5, QString::number(stop), 14, AMBER, 'b');
-            }
+            if (const auto p = town.point(QString::fromStdString(road), offset)) pin(town.screen(*p, area), QColor(255, 196, 94), QString::number(stop));
             ++stop;
         }
-        if (at.size() == 2) {
-            c.p.setBrush(GREEN);
-            c.p.drawEllipse(town.screen({at[0].toDouble(), at[1].toDouble()}, area), large ? 11 : 6, large ? 11 : 6);
+        if (goal.size() == 2)
+            if (const auto p = town.point(goal[0].toString(), goal[1].toDouble())) pin(town.screen(*p, area), AMBER, "");
+        // the car: where it has been, and where it is, pointing the way it is going
+        if (here && (trail.empty() || std::hypot((*here - trail.back()).x(), (*here - trail.back()).y()) > 1.5)) {
+            trail.push_back(*here);
+            if (trail.size() > 80) trail.pop_front();
         }
+        for (size_t i = 0; i + 1 < trail.size(); ++i) {
+            c.p.setPen(QPen(QColor(GREEN.red(), GREEN.green(), GREEN.blue(), int(30 + 190.0 * i / trail.size())), large ? 4 : 2.5, Qt::SolidLine, Qt::RoundCap));
+            c.p.drawLine(town.screen(trail[i], area), town.screen(trail[i + 1], area));
+        }
+        if (here) {
+            const QPointF q = town.screen(*here, area);
+            double heading = 0;
+            for (int i = int(trail.size()) - 2; i >= 0; --i) {
+                const QPointF d = *here - trail[size_t(i)];
+                if (std::hypot(d.x(), d.y()) > 4) { heading = std::atan2(-d.y(), d.x()); break; }
+            }
+            const double r = large ? 13 : 8;
+            c.p.setPen(Qt::NoPen);
+            c.p.setBrush(QColor(GREEN.red(), GREEN.green(), GREEN.blue(), 55));
+            c.p.drawEllipse(q, r * 1.9, r * 1.9);
+            QPolygonF tri;
+            tri << QPointF(r * 1.1, 0) << QPointF(-r * 0.8, r * 0.75) << QPointF(-r * 0.35, 0) << QPointF(-r * 0.8, -r * 0.75);
+            QTransform tf;
+            tf.translate(q.x(), q.y());
+            tf.rotateRadians(heading);
+            c.p.setPen(QPen(QColor(9, 12, 18), 1.5));
+            c.p.setBrush(GREEN);
+            c.p.drawPolygon(tf.map(tri));
+        }
+        c.p.restore();
         const QString note = car.value("note").toString();
         if (large) {
-            c.text(area.x() + 8, area.y() + 22, "click a road to add a stop  ·  right click: go there now  ·  C: clear the stops  ·  M or a click outside closes", 16, DIM);
-            c.text(area.x() + 8, area.bottom() - 12, QString("green: where the car believes it is  ·  amber: destination  ·  red: reported blocked%1")
-                                                      .arg(note.isEmpty() ? "" : "   |   " + note), 15, DIM);
+            c.label(card.x() + 16, card.y() + 28, "Town map", 15, INK);
+            c.text(card.x() + 16, card.y() + 50, "click a road to add a stop  ·  right click: go there now  ·  C: clear the stops  ·  M or a click outside closes", 14, DIM);
+            c.text(card.x() + 16, card.bottom() - 14,
+                   QString("green arrow: the car  ·  orange line: its route  ·  pin: destination  ·  red: reported blocked%1").arg(note.isEmpty() ? "" : "   |   " + note), 14, DIM);
         } else {
-            c.text(area.x() + 6, area.y() + 16, note.isEmpty() ? QString("route  (click or M)") : note, 13, DIM);
+            c.text(card.x() + 8, card.y() + 16, note.isEmpty() ? QString("route  (click or M)") : note, 13, DIM);
         }
     }
 
     void header(Draw& c, double now) {
-        c.text(16, 44, "PARALLAX", 30, INK, 'b');
-        const double x = 28 + Draw::width("PARALLAX", 30, 'b');
-        c.rect(x, 20, 2, 28, ACC, 1);
-        c.text(x + 16, 41, "stereo perception · planning · safety   |   D-Robotics RDK X5", 16, DIM, 'm');
+        // the mark: two views of one scene, offset (parallax)
+        c.p.setPen(Qt::NoPen);
+        c.p.setBrush(QColor(ACC.red(), ACC.green(), ACC.blue(), 230));
+        c.p.drawEllipse(QPointF(34, 36), 13, 13);
+        c.p.setBrush(QColor(BLUE.red(), BLUE.green(), BLUE.blue(), 200));
+        c.p.drawEllipse(QPointF(46, 36), 13, 13);
+        c.text(70, 47, "PARALLAX", 32, INK, 'b');
+        double x = 70 + Draw::width("PARALLAX", 32, 'b') + 20;
+        const bool live = !snap.state.isEmpty();
+        const bool board = qEnvironmentVariable("MODE") == "board";
+        auto chip = [&](const QString& s, const QColor& col, bool dot) {
+            const double w = Draw::width(s, 12, 'b') + 1.0 * s.size() + 28 + (dot ? 14 : 0);
+            c.p.setPen(QPen(QColor(col.red(), col.green(), col.blue(), 120), 1));
+            c.p.setBrush(QColor(col.red(), col.green(), col.blue(), 28));
+            c.p.drawRoundedRect(QRectF(x, 25, w, 24), 12, 12);
+            if (dot) {
+                c.p.setPen(Qt::NoPen);
+                c.p.setBrush(col);
+                c.p.drawEllipse(QPointF(x + 14, 37), 3.5, 3.5);
+            }
+            c.spacing = 1.0;
+            c.text(x + (dot ? 26 : 14), 41, s, 12, col, 'b');
+            c.spacing = 0;
+            x += w + 8;
+        };
+        chip(live ? "LIVE" : "WAITING", live ? GREEN : AMBER, true);
+        chip(board ? "RDK X5 · BOARD IN THE LOOP" : "LAPTOP STAND-IN", ACC, false);
+        chip("ROS 2 · C++", QColor(140, 156, 186), false);
         QString reason;
         const auto [state, color] = verdict(&reason);
-        const QString label = QString("%1  ·  %2").arg(state, reason);
-        c.pill(1904 - std::floor(Draw::width(label, 17, 'b')) - 24, 34, label, color, 17, 36);
-        c.text(1560, 41, QString("sim time %1 s").arg(snap.simT, 6, 'f', 1), 15, DIM, 'm', "rs");
+        const QString badge = QString("%1  ·  %2").arg(state, reason);
+        c.pill(1904 - std::floor(Draw::width(badge, 17, 'b')) - 24, 36, badge, color, 17, 36);
+        c.text(1560, 42, QString("SIM TIME  %1 s").arg(snap.simT, 6, 'f', 1), 13, DIM, 'm', "rs");
 
         std::vector<double> tot, del, perfT;
         for (const Perf& q : snap.perf)
@@ -702,8 +865,13 @@ private:
             {"Car speed", QString::number(3.6 * snap.speed, 'f', 1), "km/h",
              QString("wants %1").arg(3.6 * snap.state.value("speed").toDouble(), 0, 'f', 0), ACC},
             {"Gap ahead", num(gap.isDouble(), gap.toDouble(), 1), gap.isDouble() ? "m" : "", "in our lane", INK}};
+        Series totSeries, speedKmh = snap.spd;
+        for (const Perf& q : snap.perf) totSeries.emplace_back(q.t, q.total);
+        for (auto& v : speedKmh) v.second *= 3.6;
+        const Series delSeries = recent(snap.delay, now);
+        const Series* trends[] = {&totSeries, &delSeries, nullptr, nullptr, &speedKmh, nullptr};
         for (size_t i = 0; i < tiles.size(); ++i)
-            c.tile(12 + 317 * int(i), 68, 305, 88, tiles[i].label, tiles[i].value, tiles[i].unit, tiles[i].sub, tiles[i].color);
+            c.tile(12 + 317 * int(i), 68, 305, 88, tiles[i].label, tiles[i].value, tiles[i].unit, tiles[i].sub, tiles[i].color, trends[i], now);
     }
 
     void hero(Draw& c, const cv::Mat& image, const std::array<double, 4>* fit, const cv::Mat& lines) {
@@ -812,10 +980,10 @@ private:
         for (const cv::Point3f& q : snap.cloud) {
             if (q.x > 34 || std::abs(q.y) > 22) continue;
             // the lower layers hit the flat road in rings around the car at fixed distances: that is the ground, not an object
-            const bool solid = q.z > 0.12f && q.z < 2.2f;
-            if (!solid) continue;
-            p.setBrush(ACC);
-            p.drawEllipse(px(q.x, q.y), 1.8, 1.8);
+            if (q.z <= 0.12f) continue;
+            const bool solid = q.z < 2.2f;  // in the height the car must not touch: bright; above it (a wall's upper part): dim, so far walls still show
+            p.setBrush(solid ? ACC : QColor(94, 118, 160, 150));
+            p.drawEllipse(px(q.x, q.y), solid ? 1.9 : 1.4, solid ? 1.9 : 1.4);
         }
         p.setBrush(INK);
         p.drawRoundedRect(QRectF(cx - 1.07 * S, bottom - 1, 2.14 * S, 7), 2, 2);       // our front bumper
@@ -952,41 +1120,54 @@ private:
 
     void decision(Draw& c) {
         const QRect a = c.card(1516, 820, 392, 248, "Planner and safety");
-        const int x = a.x(), y = a.y(), w = a.width(), h = a.height();
+        const int x = a.x(), y = a.y(), w = a.width();
         QString reason;
         const auto [state, color] = verdict(&reason);
-        c.text(x + 6, y + 34, state, 30, color, 'b');
-        c.pill(x + w - std::floor(Draw::width(reason, 14, 'b')) - 28, y + 23, reason, color, 14);
+        c.text(x + 6, y + 30, state, 30, color, 'b');
+        c.pill(x + w - std::floor(Draw::width(reason, 14, 'b')) - 28, y + 20, reason, color, 14);
         const double steer = snap.state.value("steer").toDouble() * 180 / M_PI;
         const QJsonArray near = snap.state.value("near").toArray();
         const QString nearest = near.size() < 3 ? QString("–")
             : QString("%1  %2 m").arg(near[0].toString(), near[2].isDouble() ? QString::number(near[2].toDouble(), 'f', 1) : QString("?"));
-        const QString stage = snap.state.value("junction").toString();
-        auto junctionLine = [this](const QString& at) {  // the camera's light, and what the junction's timetable says
-            if (at.isEmpty()) return QString("–");
-            const QJsonArray told = snap.state.value("signal").toArray();
-            QString line = QString("%1  ·  camera %2").arg(at, snap.state.value("light").toString("–"));
-            if (told.size() == 2) line += QString("  ·  timed %1 %2 s").arg(told[0].toString()).arg(told[1].toDouble(), 0, 'f', 0);
-            return line;
+        // four values in a grid: a small label, the value under it, shortened if it does not fit its cell
+        const double cell = (w - 12) / 2.0;
+        auto value = [&](int col, int row, const QString& name, const QString& v, const QColor& vc) {
+            const double cx = x + 6 + col * cell, cy = y + 56 + row * 52;
+            c.label(cx, cy, name, 11, FAINT);
+            c.text(cx, cy + 24, Draw::fit(v, 19, 'b', cell - 10), 19, vc, 'b');
         };
-        const QJsonArray odom = snap.state.value("odom").toArray();
-        const std::pair<QString, QString> rows[] = {
-            {"Speed sent to the car", QString("%1 km/h").arg(3.6 * (snap.haveCmd ? snap.cmdSpeed : 0), 0, 'f', 1)},
-            {"Nearest object in lane", nearest},
-            {"E-stop", snap.estop ? "ACTIVE" : "not pressed"},
-            {"Steering", QString("%1° %2").arg(std::abs(steer), 0, 'f', 1).arg(steer > 0.05 ? "left" : steer < -0.05 ? "right" : "")},
-            {"Junction", junctionLine(stage)},
-            {"Odometry (wheels + gyro)", odom.size() < 3 ? QString("–")
-                 : QString("%1 m from start, heading %2°").arg(std::hypot(odom[0].toDouble(), odom[1].toDouble()), 0, 'f', 0)
-                       .arg(QString::asprintf("%+.0f", odom[2].toDouble() * 180 / M_PI))}};
-        for (int i = 0; i < 6; ++i) {
-            c.text(x + 6, y + 62 + 22 * i, rows[i].first, 14, DIM);
-            c.text(x + w - 6, y + 62 + 22 * i, rows[i].second, 15, INK, 'm', "rs");
+        value(0, 0, "Speed sent", QString("%1 km/h").arg(3.6 * (snap.haveCmd ? snap.cmdSpeed : 0), 0, 'f', 1), INK);
+        value(1, 0, "Nearest in lane", nearest, INK);
+        value(0, 1, "Steering", QString("%1° %2").arg(std::abs(steer), 0, 'f', 1).arg(steer > 0.05 ? "left" : steer < -0.05 ? "right" : "straight"), INK);
+        value(1, 1, "E-stop", snap.estop ? "ACTIVE" : "not pressed", snap.estop ? RED : GREEN);
+        // the steering as a bar from the middle, under its value
+        const double bx = x + 6, bw = cell - 16, by = y + 56 + 52 + 32;
+        c.rect(bx, by, bw, 4, CARD2, 2);
+        const double end = bx + bw / 2 - std::clamp(steer / 20.0, -1.0, 1.0) * bw / 2;  // left steer fills leftwards
+        c.rect(std::min(bx + bw / 2, end), by, std::max(3.0, std::abs(end - (bx + bw / 2))), 4, ACC, 2);
+        // the junction: its stage, what the camera reads, what the timetable says - as chips that never run over each other
+        const QString stage = snap.state.value("junction").toString();
+        if (!stage.isEmpty()) {
+            const QJsonArray told = snap.state.value("signal").toArray();
+            std::vector<std::pair<QString, QColor>> chips = {{stage.toUpper(), ACC}, {QString("camera: %1").arg(snap.state.value("light").toString("–")), DIM}};
+            if (told.size() == 2) chips.push_back({QString("timed: %1 %2 s").arg(told[0].toString()).arg(told[1].toDouble(), 0, 'f', 0), AMBER});
+            double chipX = x + 6;
+            const double chipY = y + 56 + 104 + 14;
+            for (const auto& [text, col] : chips) {
+                const double chipW = Draw::width(text, 12, 'b') + 22;
+                if (chipX + chipW > x + w - 4) break;
+                c.p.setPen(QPen(QColor(col.red(), col.green(), col.blue(), 110), 1));
+                c.p.setBrush(QColor(col.red(), col.green(), col.blue(), 26));
+                c.p.drawRoundedRect(QRectF(chipX, chipY - 11, chipW, 22), 11, 11);
+                c.text(chipX + chipW / 2, chipY, text, 12, col == DIM ? INK : col, 'b', "mm");
+                chipX += chipW + 6;
+            }
         }
-        const int by = y + h - 16, mid = x + w / 2;
-        c.rect(x + 6, by, w - 12, 8, CARD2, 4);
-        const int end = mid - int(std::clamp(steer / 20.0, -1.0, 1.0) * (w / 2.0 - 8));     // left steer fills leftwards
-        c.rect(std::min(mid, end), by, std::max(3, std::abs(end - mid)), 8, ACC, 3);
+        const QJsonArray odom = snap.state.value("odom").toArray();
+        if (odom.size() >= 3)
+            c.text(x + 6, y + 56 + 104 + 44,
+                   QString("%1 m driven  ·  heading %2°").arg(std::hypot(odom[0].toDouble(), odom[1].toDouble()), 0, 'f', 0).arg(QString::asprintf("%+.0f", odom[2].toDouble() * 180 / M_PI)),
+                   12, FAINT);
     }
 };
 

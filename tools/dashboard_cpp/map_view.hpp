@@ -25,9 +25,18 @@ struct TownMap {
   };
   // A road as a person sees it: one line between two junctions, however many lanes and directions it has.
   struct Road {
-    std::vector<QPointF> centre;
-    QStringList lanes;  // the directed roads (lane groups) of the map that it stands for
+    std::vector<QPointF> centre;                    // from one junction centre to the other
+    std::vector<QPointF> core;                      // the same between the junctions' edges (where the lane markings run)
+    QStringList lanes;                              // the directed roads (lane groups) of the map that it stands for
+    std::vector<std::pair<QString, bool>> forward;  // each of them: does it run along `centre` (true) or against it
   };
+  struct Junction {
+    QString name;
+    QPointF at;
+    bool signalled;
+  };
+  static constexpr double kHalfRoadM = 10.75;  // the town's roads are 21.5 m wide
+  std::vector<Junction> junctions;
   std::vector<Lane> lanes;
   std::vector<Road> roads;
   QRectF bounds;  // world metres, y up
@@ -40,6 +49,7 @@ struct TownMap {
     for (const auto& item : map.value("junctions").toArray()) {
       const QJsonObject o = item.toObject();
       nodes.emplace_back(o.value("id").toString(), QPointF(o.value("x").toDouble(), o.value("y").toDouble()));
+      junctions.push_back({o.value("id").toString(), nodes.back().second, o.value("signalled").toBool()});
     }
     auto node = [&](const QString& id) -> std::optional<QPointF> {
       for (const auto& [name, at] : nodes)
@@ -82,14 +92,47 @@ struct TownMap {
         ++n;
       }
       for (QPointF& p : road.centre) p /= n;
+      road.core = road.centre;
+      for (const Lane* l : members) road.forward.emplace_back(l->road, l->from == base.from);
       if (const auto a = node(base.from)) road.centre.insert(road.centre.begin(), *a);  // through the junction, to its centre
       if (const auto b = node(base.to)) road.centre.push_back(*b);
       for (const Lane* l : members)
         if (!road.lanes.contains(l->road)) road.lanes << l->road;
       roads.push_back(std::move(road));
     }
-    bounds = QRectF(x0 - 8, y0 - 8, x1 - x0 + 16, y1 - y0 + 16);
+    bounds = QRectF(x0 - 16, y0 - 16, x1 - x0 + 32, y1 - y0 + 32);
     return true;
+  }
+  // The route as one line on the map: the roads still to drive in order, the part the car has not yet passed.
+  std::vector<QPointF> route_path(const QStringList& route, const std::optional<QPointF>& car) const {
+    std::vector<QPointF> path;
+    for (const QString& id : route) {
+      for (const Road& r : roads) {
+        const auto it = std::find_if(r.forward.begin(), r.forward.end(), [&](const auto& f) { return f.first == id; });
+        if (it == r.forward.end()) continue;
+        std::vector<QPointF> pts = r.centre;
+        if (!it->second) std::reverse(pts.begin(), pts.end());
+        for (const QPointF& p : pts)
+          if (path.empty() || std::hypot((p - path.back()).x(), (p - path.back()).y()) > 1.0) path.push_back(p);
+        break;
+      }
+    }
+    if (car && path.size() >= 2) {  // start at the point of the line nearest the car
+      size_t best = 0;
+      double best_d = 1e18;
+      QPointF best_p = path.front();
+      for (size_t i = 0; i + 1 < path.size(); ++i) {
+        const QPointF d = path[i + 1] - path[i], r = *car - path[i];
+        const double n2 = d.x() * d.x() + d.y() * d.y();
+        const double t = n2 > 0 ? std::clamp((r.x() * d.x() + r.y() * d.y()) / n2, 0.0, 1.0) : 0.0;
+        const QPointF q = path[i] + d * t;
+        const double dist = std::hypot((q - *car).x(), (q - *car).y());
+        if (dist < best_d) best_d = dist, best = i, best_p = q;
+      }
+      path.erase(path.begin(), path.begin() + best + 1);
+      path.insert(path.begin(), best_p);
+    }
+    return path;
   }
   bool has(const QString& road) const {
     return std::any_of(lanes.begin(), lanes.end(), [&](const Lane& l) { return l.road == road; });
