@@ -761,7 +761,8 @@ SCENARIOS = {
         end_s=40,
         check=check_zebra,
         env=dict(
-            ROUTE_FROM='END_J01_W_J01_0,12.0', ROUTE_TO='J01_J11,20.0', HIL_ZEBRA=ZEBRA_TRIGGER_M, HIL_END_AFTER_M=95
+            ROUTE_FROM='END_J01_W_J01_0,12.0', ROUTE_TO='J01_J11,20.0', HIL_ZEBRA=ZEBRA_TRIGGER_M, HIL_END_AFTER_M=95,
+            HIL_END_ARRIVED_S=12,  # the car arrives before the person has reached the far kerb: let them finish
         ),
     ),
     'follow_fast': dict(
