@@ -821,7 +821,7 @@ def main(names):
             continue
         gt, plan = load(folder)
         global CHANGING
-        CHANGING = spec['env'].get('LANE_CHANGE') == 'true'
+        CHANGING = spec['env'].get('LANE_CHANGE', os.environ.get('LANE_CHANGE')) == 'true'
         checks = common(gt, text) + switched_on(plan, spec['env']) + spec['check'](gt, plan, text)
         failed += sum(not ok for _, ok, _ in checks)
         if all(ok for _, ok, _ in checks) and not os.environ.get(
