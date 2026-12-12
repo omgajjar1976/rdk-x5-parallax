@@ -40,6 +40,7 @@
 | 🔁 | **Replans** for a blocked road or a new destination while driving |
 | 🛣️ | **Keeps its lane** with its own network, and holds it from the map if the camera goes blind |
 | ↩️ | **Turns** left on the arrow and right, and **follows** slower cars |
+| ↔️ | **Changes lanes** before a turn (in simulation): a side LiDAR checks the next lane, and the car waits until it is free |
 | 👁️ | **Sees traffic:** boxes and stereo distances from YOLO11m on the BPU |
 | 🚕 | **Takes rides back to back**, like a small robotaxi |
 | 🛑 | **Fails safe:** latched emergency stop, command watchdog, stop on missing camera, speed or LiDAR |
@@ -170,6 +171,7 @@ straddling lanes, stop gap, signal legality and distance to the destination.
 git clone https://github.com/omgajjar1976/rdk-x5-parallax && cd rdk-x5-parallax
 python3 sim/make_town.py                                      # build the town
 python3 sim/scenarios/town_suite.py                           # drive every scenario on the laptop
+HIL_SIGNALS=short python3 sim/scenarios/town_suite.py         # the same with a 42 s signal cycle instead of 56 s: less waiting
 TARGET=board LINK=eth python3 sim/scenarios/town_suite.py     # the same, with the car on the RDK X5
 ```
 

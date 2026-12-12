@@ -6,7 +6,8 @@ Everything here runs in the car's own nodes (C++, with a Python reference) and i
 ## The car's map
 
 `config/maps/town_map.json`: lanes, turns through junctions, signal head positions. A turn may end in either lane of the road turned
-into. The car never changes lanes on a road, so eight lanes that only lead out of town cannot reach destinations behind them.
+into. A route may include a lane change before a turn ([how the car does it](architecture.md#changing-lanes)). With `lane_change:=false` the car
+keeps its lane, and eight lanes that only lead out of town cannot reach destinations behind them.
 
 ## Signal timetable (simulated V2I)
 
@@ -29,8 +30,8 @@ The timetable never moves the car by itself: the camera has the last word.
 ## Replanning while driving
 
 `src/replan.py`. Where the car is comes from its route and odometer. A new route is taken for a new destination
-(`/v2x/destination`, "road,metres") or a traffic report, only if the car can follow it: no lane change, no u-turn, decided at least
-20 m before the next junction. For the same destination it changes only for a gain of 10 s or more.
+(`/v2x/destination`, "road,metres") or a traffic report, only if the car can follow it: no u-turn, a lane change only with room for
+it, decided at least 20 m before the next junction. For the same destination it changes only for a gain of 10 s or more.
 
 ## Dashboard
 

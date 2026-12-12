@@ -11,6 +11,7 @@ ROS 2 with CycloneDDS, `ROS_DOMAIN_ID=7`. Board: TogetheROS (Humble). Laptop: Ja
 | `/hil/stereo/{left,right}/image_raw`, `.../camera_info` | `sensor_msgs/Image`, `CameraInfo` | The stereo pair, 640x352 |
 | `/hil/stereo/nv12/image_raw` | `sensor_msgs/Image` | The same pair already in NV12 |
 | `/hil/lidar/points` | `sensor_msgs/PointCloud2` (x forward from the rear axle, y left, z up) | Front LiDAR |
+| `/hil/lidar_side/points` | `sensor_msgs/PointCloud2` (same frame) | Roof LiDAR that watches the next lane, beside and behind. Not heard: no lane change |
 | `/hil/ego/speed` | `std_msgs/Float32`, m/s | Speedometer |
 | `/hil/ego/wheels`, `/hil/ego/imu` | `sensor_msgs/JointState`, `Imu` | Rear wheels and gyro |
 | `/v2x/signal_plan` | `std_msgs/String` (JSON) | The junctions' signal timetable |
@@ -44,4 +45,5 @@ ROS 2 with CycloneDDS, `ROS_DOMAIN_ID=7`. Board: TogetheROS (Humble). Laptop: Ja
 | `map_file`, `route_from`, `route_to` | The town map, start `lane,offset`, destination `road,offset` |
 | `steer`, `stop_line` | Lane keeping; signalled junctions |
 | `use_lidar`, `use_odom` | Turn a sensor off |
+| `lane_change` | Change lanes before a turn (on by default) |
 | `model`, `lane_model`, `yolo` | The BPU models; perception on or off |

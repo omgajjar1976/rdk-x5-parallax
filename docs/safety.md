@@ -6,7 +6,8 @@
 
 Parallax drives a **simulated** car in a town built for it, with the car's whole software on a real RDK X5. It is not
 tested on a real road and is not meant for one. It is built for right-hand traffic, lanes and signals as the town has
-them, speeds up to 30 km/h, daylight, and a map of the town. The real GS130W camera runs the perception on its own
+them, speeds up to 30 km/h, daylight, and a map of the town. A lane change needs the simulated car's side LiDAR, and the car does not change lanes without it.
+The real GS130W camera runs the perception on its own
 ([setup](setup.md#real-camera)).
 
 ## What stops the car

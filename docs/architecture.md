@@ -43,6 +43,7 @@ Each node only moves ROS messages; the decisions are in `cpp/src/core/`, which n
 |---|---|
 | `driver.cpp` | Brings the parts together into one command; junction and LiDAR may only lower the speed |
 | `route_map.cpp`, `guidance.cpp`, `replan.cpp` | Route over the lanes of the map, the next turn, a new route on the way |
+| `lane_change.cpp` | Is the next lane free, and the S-shaped path into it |
 | `junction.cpp`, `junction_vision.cpp`, `signal_map.cpp`, `signal_timing.cpp` | Stop line, signal heads, green and arrow reading, the path held through a junction |
 | `road_users.cpp`, `planner.cpp` | Tracking, who is in or about to enter our lane, how fast to go |
 | `lane_geom.cpp`, `lidar_geom.cpp` | Lane fit and steering; anything solid in the lane |
@@ -53,6 +54,18 @@ Each node only moves ROS messages; the decisions are in `cpp/src/core/`, which n
 | STOP_WAIT | A person inside the stopping distance, a hard brake is needed, or something stands ahead | Stand until clear |
 | SLOW | Something ahead that gentle braking can handle | Slow down smoothly |
 | DRIVE | The way is clear | Cruise |
+
+## Changing lanes
+
+When the route's next turn starts from the other lane, the car changes lanes on the road before the junction:
+
+1. **Look.** A roof LiDAR watches the next lane from 30 m behind the rear axle to 22 m ahead. It must be free for
+   15 scans in a row (1.5 s). The camera must see the lane the car is in.
+2. **Wait.** While the lane is taken, the car drives on at no more than 2 m/s, to keep road for the change.
+3. **Change.** It follows an S-shaped path over 20 m at no more than 3.5 m/s, then takes the new lane from the camera.
+4. **Too late.** With less than 26 m left before the stop line, it keeps its lane and plans a new route.
+
+Without the side LiDAR the car never changes lanes.
 
 ## Compute
 
