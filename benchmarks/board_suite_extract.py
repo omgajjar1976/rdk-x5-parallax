@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """One record of a board-in-the-loop suite run, from its drive folders (sim/data/drive/*, not in git).
-python3 benchmarks/board_suite_extract.py sim/data/suite/1210_233315/report.txt  ->  benchmarks/data/board_suite_<mmdd>.json"""
+python3 benchmarks/board_suite_extract.py sim/data/suite/1210_233315/report.txt  ->  benchmarks/data/board_suite_<mmdd>.json
+More reports may follow as report.txt:name,name: those drives take the place of the first report's drives of the same name (a re-run)."""
 
 import bisect
 import json
@@ -47,10 +48,17 @@ def drive(name, folder):
     )
 
 
-def main(report):
-    drives = []
-    for name, folder in re.findall(r'^== (\w+)\s+\(\d+ s wall, (\S+)\)', pathlib.Path(report).read_text(), re.M):
-        drives.append(drive(name, ROOT / 'sim' / 'data' / 'drive' / folder))
+def found(report):
+    return re.findall(r'^== (\w+)\s+\(\d+ s wall, (\S+)\)', pathlib.Path(report).read_text(), re.M)
+
+
+def main(report, *reruns):
+    folders = found(report)
+    for rerun in reruns:
+        path, names = rerun.split(':')
+        again = {n: f for n, f in found(path) if n in names.split(',')}
+        folders = [(n, again.get(n, f)) for n, f in folders]
+    drives = [drive(name, ROOT / 'sim' / 'data' / 'drive' / folder) for name, folder in folders]
     out = ROOT / 'benchmarks' / 'data' / f'board_suite_{pathlib.Path(report).parent.name[:4]}.json'
     out.write_text(json.dumps(drives, separators=(',', ':')))
     med = lambda a: sorted(a)[len(a) // 2]
@@ -71,4 +79,4 @@ def main(report):
 
 
 if __name__ == '__main__':
-    main(sys.argv[1])
+    main(*sys.argv[1:])

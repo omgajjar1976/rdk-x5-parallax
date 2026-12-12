@@ -123,14 +123,14 @@ def pipeline(c, mode):
 
 
 def latency_hist(c, mode):
-    d = json.load(open(ROOT / 'benchmarks/data/latency_moving_2026-12-10.json'))
+    d = json.load(open(ROOT / 'benchmarks/data/latency_moving_2026-12-12.json'))
     bins = sorted((int(k), v) for k, v in d['bins_5ms'].items() if 40 <= int(k) < 180)
     fig, ax = figure(
         c,
         9,
         3.6,
         'Image to command while driving',
-        f'{d["count"]:,} commands over the 16 board scenarios, 5 ms bins, 40-180 ms shown.',
+        f'{d["count"]:,} commands over the 21 board scenarios, 5 ms bins, 40-180 ms shown.',
     )
     fig.subplots_adjust(left=0.03, right=0.97, top=0.77, bottom=0.14)
     ax.bar([b + 2.5 for b, _ in bins], [n for _, n in bins], width=4.4, color=c['blue'])

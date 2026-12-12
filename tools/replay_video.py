@@ -105,7 +105,7 @@ def main(out, names):
                            '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '21', '-movflags', '+faststart', str(movie)], stdin=subprocess.PIPE)
     intro = card([('PARALLAX', 3.0, O.CYAN), ('A self-driving car in simulation. Its brain is a real D-Robotics RDK X5.', 1.2, O.WHITE),
                   ('Every clip: a drive the board made, replayed and drawn with what it logged.', 0.9, (190, 180, 170))])
-    ending = card([('16 of 16 scenarios passed, board in the loop', 1.6, O.WHITE), ('2.9 km, 0 collisions, 89 ms median from image to command', 1.3, O.CYAN),
+    ending = card([('21 of 21 scenarios passed, board in the loop', 1.6, O.WHITE), ('4.2 km, 0 collisions, 106 ms median from image to command', 1.3, O.CYAN),
                    ('github.com/omgajjar1976/rdk-x5-parallax', 1.1, (190, 180, 170))])
     for _ in range(3 * FPS):
         ff.stdin.write(intro.tobytes())

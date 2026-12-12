@@ -7,8 +7,9 @@ scripts are in [`benchmarks/`](../benchmarks). Driving numbers come from the boa
 
 ## The town suite on the board
 
-16 scenarios in one run on 10 December 2026: 2.9 km driven, 28,249 commands, no collisions.
-[Record](../benchmarks/data/board_suite_1210.json) · charts: `python3 tools/make_showcase_figures.py`
+The 21 scenarios on 12 December 2026: 4.2 km driven, 33,971 commands, no collisions. Ten repeats of the crossing drive stopped 8.0 to
+9.1 m short of the person.
+[Record](../benchmarks/data/board_suite_1212.json) · charts: `python3 tools/make_showcase_figures.py`
 
 ![Every path the board drove on the town map](figures/drive_map_light.png)
 
@@ -20,24 +21,30 @@ scripts are in [`benchmarks/`](../benchmarks). Driving numbers come from the boa
 
 ![Distance error against true depth](figures/sim_distance_light.png)
 
-Every detection's stereo distance beside the simulator's true depth for the same pixels, over five drives. These were run on the
-laptop with the same matching code as on the board, and the laptop's detector.
+Every detection's stereo distance from the board beside the simulator's true depth for the same pixels, over the whole run.
 
 | True distance | Detections | Median error | 90th percentile |
 |---|---|---|---|
-| 2 to 5 m | 105 | 3.5 % | 17.1 % |
-| 5 to 10 m | 736 | 4.9 % | 19.5 % |
-| 10 to 20 m | 1,727 | 7.4 % | 21.6 % |
+| 2 to 5 m | 498 | 6.2 % | 23.8 % |
+| 5 to 10 m | 5,349 | 4.6 % | 15.6 % |
+| 10 to 20 m | 8,818 | 6.4 % | 17.7 % |
 
-The error grows with range because the disparity gets smaller: with these cameras one pixel of disparity is about 1.1 m of distance
-at 5 m and 4.4 m at 10 m, so the matcher works in fractions of a pixel.
-
-[Record](../benchmarks/data/sim_distance_1212.json) · [script](../benchmarks/sim_distance_extract.py)
+With these cameras one pixel of disparity is about 1.1 m of distance at 5 m and 4.4 m at 10 m, so the matcher works in fractions of
+a pixel.
 
 ## Following a car
 
-Behind a slower car (4.5 m/s), the planner caps its speed at the gap divided by 2 s. Over one laptop drive of 677 samples, taken
-from 10 s after setting off, the time gap had a median of 2.8 s, and 80 % of samples lay between 2.3 and 3.7 s.
+Behind a slower car (4.5 m/s), the planner caps its speed at the gap divided by 2 s. Over one drive on the board (789 samples, from
+10 s after setting off) the time gap had a median of 2.3 s, and 80 % of samples lay between 2.0 and 3.0 s.
+
+[Record](../benchmarks/data/sim_distance_1212.json) · [script](../benchmarks/sim_distance_extract.py)
+
+## Board load while driving
+
+![BPU and CPU load over a run](figures/board_load_light.png)
+
+Mean BPU load 42 % (95th percentile 66 %), CPU 19 % across 8 cores, memory 541 MB of 3062 MB, CPU temperature 64 °C. The car's process
+takes about one core and 72 MB. [Record](../benchmarks/data/board_load_1212.json) · [sampler](../tools/board_bench.py)
 
 ## Optimisation journey
 

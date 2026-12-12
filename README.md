@@ -19,9 +19,9 @@
 
 <sub>Four of the abilities, from drives the board made: replayed in the simulator, drawn with what the RDK X5 logged, shown at 2x. <a href="docs/media/videos/town_highlights.mp4">Full 80 s highlight video</a></sub>
 
-| **16 / 16** | **89 ms** | **14 / s** | **0.59 ms** |
+| **21 / 21** | **106 ms** | **13 / s** | **0.59 ms** |
 |:---:|:---:|:---:|:---:|
-| town scenarios passed<br>with the board in the loop | camera image to<br>driving command (median) | YOLO11m + lane network<br>together on the BPU (10 with a signal in view) | our lane network<br>per frame on the BPU |
+| town scenarios passed<br>with the board in the loop | camera image to<br>driving command (median) | YOLO11m + lane network<br>together on the BPU (10 when lamps need a second look) | our lane network<br>per frame on the BPU |
 
 </div>
 
@@ -123,20 +123,20 @@ roads. [Benchmark](benchmarks/lane_own_network_2026-12-07.md) · [How to build i
 
 ## Results
 
-**Parallax Town, car running on the RDK X5** (10 December 2026). Every run is scored from the simulator's truth: collisions, wrong side,
+**Parallax Town, car running on the RDK X5** (12 December 2026). Every run is scored from the simulator's truth: collisions, wrong side,
 straddling lanes, stop gap, signal legality and distance to the destination.
-[Record](benchmarks/town_board_in_the_loop_2026-12-10.md)
+[Charts and records](docs/benchmarks.md)
 
 | Group | Scenarios (all passed) |
 |---|---|
-| Lane and safety | lane hold · camera blackout · sudden obstacle · emergency stop · slow lead car |
-| Junctions | signalled junction · right turn · left turn on the arrow · person at a crossing |
-| Routes | three left turns · mixed route · right turns · four junctions · blocked road · new destination · four taxi rides |
+| Lane and safety | lane hold · camera blackout · sudden obstacle · emergency stop · slow and faster lead car · following gap |
+| Junctions | signalled junction · right turn · left turn on the arrow · person at a crossing · lane change · lane change after waiting |
+| Routes | three left turns · mixed route · right turns · four junctions · blocked road · new destination · four taxi rides · rides asked on the map |
 
 | Image to command | median | 95th percentile |
 |---|---|---|
-| Moving | 89 ms | 128 ms |
-| Standing at a signal (a second, zoomed detection pass runs) | 171 ms | 226 ms |
+| Moving | 106 ms | 152 ms |
+| Standing | 134 ms | 205 ms |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/figures/drive_timeline_dark.png">
@@ -147,12 +147,7 @@ straddling lanes, stop gap, signal legality and distance to the destination.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/figures/latency_hist_dark.png">
-  <img src="docs/figures/latency_hist_light.png" width="100%" alt="Histogram of image-to-command delay while driving: median 89 ms, 95th percentile 128 ms">
-</picture>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/figures/latency_journey_dark.png">
-  <img src="docs/figures/latency_journey_light.png" width="100%" alt="95th percentile image-to-command delay: 602 ms on 27 November to 128 ms on 10 December">
+  <img src="docs/figures/latency_hist_light.png" width="100%" alt="Histogram of image-to-command delay while driving: median 106 ms, 95th percentile 152 ms">
 </picture>
 
 | Stereo distance per frame on the board | Python | C++ |

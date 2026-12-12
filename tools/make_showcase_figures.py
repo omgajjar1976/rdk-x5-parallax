@@ -1,20 +1,21 @@
 #!/usr/bin/env python3
-"""Charts of one board-in-the-loop suite run, light and dark, from benchmarks/data/board_suite_1210.json.
-python3 tools/make_showcase_figures.py  ->  docs/figures/{drive_map,scenario_latency,frame_time}_{light,dark}.png"""
+"""Charts of one board-in-the-loop suite run, light and dark, from benchmarks/data/board_suite_1212.json.
+python3 tools/make_showcase_figures.py  ->  docs/figures/{drive_map,scenario_latency,frame_time,sim_distance,board_load}_{light,dark}.png"""
 
 import json
 import statistics
 
 from make_readme_charts import ROOT, THEMES, figure, save
 
-RUN = json.loads((ROOT / 'benchmarks' / 'data' / 'board_suite_1210.json').read_text())
+RUN = json.loads((ROOT / 'benchmarks' / 'data' / 'board_suite_1212.json').read_text())
 TOWN = json.loads((ROOT / 'config' / 'maps' / 'town_map.json').read_text())
 NAMES = dict(
     lane_hold='Lane keeping', signal='Signalled junction', right_turn='Right turn', left_turn='Left turn on arrow',
     emergency='Emergency stop', lane_loss='Camera blackout', obstacle='Sudden obstacle', follow='Slow lead car',
     route_lefts='Route: three lefts', route_mixed='Route: mixed turns', route_rights='Route: right turns',
     route='Route: four junctions', jam='Blocked road, replan', new_destination='New destination',
-    zebra='Person at a crossing', taxi='Four taxi rides',
+    zebra='Person at a crossing', taxi='Four taxi rides', taxi_click='Rides asked on the map', follow_fast='Faster lead car',
+    follow_acc='Following gap', lane_change='Lane change', lane_change_wait='Lane change after waiting',
 )  # fmt: skip
 MOVING = 0.1
 DIST = json.loads((ROOT / 'benchmarks' / 'data' / 'sim_distance_1212.json').read_text())
@@ -26,7 +27,7 @@ def p95(a):
 
 def drive_map(c, mode):
     metres = sum(d['metres'] for d in RUN)
-    fig, ax = figure(c, 9, 7.6, f'{metres / 1000:.1f} km driven by the RDK X5 in 16 scenarios', 'Every path of the 10 December run on the town map (blue). Collisions: 0')
+    fig, ax = figure(c, 9, 7.6, f'{metres / 1000:.1f} km driven by the RDK X5 in {len(RUN)} scenarios', 'Every path of the 12 December run on the town map (blue). Collisions: 0')
     fig.subplots_adjust(left=0.02, right=0.98, top=0.89, bottom=0.02)
     for lane in TOWN['lanes']:
         xs, ys = zip(*lane['shape'])
@@ -42,7 +43,7 @@ def drive_map(c, mode):
 
 
 def scenario_latency(c, mode):
-    fig, ax = figure(c, 9, 6.4, 'Image to driving command, by scenario', 'Milliseconds of real time while the car moves. Car code on the RDK X5')
+    fig, ax = figure(c, 9, 8.0, 'Image to driving command, by scenario', 'Milliseconds of real time while the car moves. Car code on the RDK X5')
     fig.subplots_adjust(left=0.22, right=0.95, top=0.85, bottom=0.07)
     for i, d in enumerate(RUN):
         a = [ms for ms, v in d['latency'] if v > MOVING]
@@ -55,7 +56,7 @@ def scenario_latency(c, mode):
     ax.set_yticks(range(len(RUN)), [NAMES[d['name']] for d in RUN])
     ax.tick_params(axis='y', labelcolor=c['ink'])
     ax.invert_yaxis()
-    ax.set_xlim(0, 180)
+    ax.set_xlim(0, 215)
     ax.grid(axis='x', color=c['grid'], lw=0.8)
     ax.set_axisbelow(True)
     ax.legend(loc='upper center', bbox_to_anchor=(0.4, 1.07), ncol=2, frameon=False, labelcolor=c['ink'], fontsize=10)
@@ -64,7 +65,7 @@ def scenario_latency(c, mode):
 
 def frame_time(c, mode):
     perf = [r for d in RUN for r in d['perf']]
-    groups = [('One detection pass', [r for r in perf if r[1] < 50]), ('Two passes (signal in view)', [r for r in perf if r[1] > 70])]
+    groups = [('One detection pass', [r for r in perf if r[1] < 50]), ('Two passes (second look)', [r for r in perf if r[1] > 70])]
     fig, ax = figure(c, 9, 3.4, 'Where one camera frame goes', 'Median milliseconds inside the perception node on the RDK X5')
     fig.subplots_adjust(left=0.27, right=0.97, top=0.66, bottom=0.04)
     parts = [('YOLO11m (BPU)', c['blue']), ('stereo distance (CPU)', c['orange']), ('lane, lamps and the rest', c['mute'])]
@@ -90,7 +91,7 @@ def frame_time(c, mode):
 
 
 def sim_distance(c, mode):
-    fig, ax = figure(c, 9, 3.9, 'Distance error against the simulator\'s true depth', f'{len(DIST["boxes"]):,} detections, percent of the true distance. Laptop run, same stereo matcher as on the board')
+    fig, ax = figure(c, 9, 3.9, 'Distance error against the simulator\'s true depth', f'{len(DIST["boxes"]):,} detections, percent of the true distance. Measured on the RDK X5')
     fig.subplots_adjust(left=0.12, right=0.97, top=0.70, bottom=0.10)
     ranges = ((2, 5), (5, 10), (10, 20))
     for k, (label, colour, share) in enumerate((('median', c['blue'], 0.5), ('90th percentile', c['orange'], 0.9))):
@@ -108,9 +109,31 @@ def sim_distance(c, mode):
     save(fig, 'sim_distance', mode)
 
 
+def board_load(c, mode):
+    rows = json.loads((ROOT / 'benchmarks' / 'data' / 'board_load_1212.json').read_text())['rows']
+    t = [r[0] / 60 for r in rows]
+
+    def smooth(k):  # mean of the 15 samples around each
+        v = [r[k] or 0 for r in rows]
+        return [statistics.mean(v[max(i - 7, 0) : i + 8]) for i in range(len(v))]
+
+    fig, ax = figure(c, 9, 4.2, 'RDK X5 load over a run of the scenarios', f'{len(rows):,} samples, one a second, {t[-1]:.0f} minutes, 15 s average')
+    fig.subplots_adjust(left=0.08, right=0.97, top=0.72, bottom=0.14)
+    for k, label, colour in ((2, 'BPU', c['blue']), (1, 'CPU, all 8 cores', c['orange'])):
+        ax.plot(t, smooth(k), color=colour, lw=1.6, label=label)
+    ax.set_ylim(0, 100)
+    ax.set_xlim(0, t[-1])
+    ax.set_xlabel('minutes', color=c['ink2'])
+    ax.set_yticks([0, 25, 50, 75, 100], ['0', '25', '50', '75', '100 %'])
+    ax.grid(axis='y', color=c['grid'], lw=0.8)
+    ax.legend(loc='upper center', bbox_to_anchor=(0.5, 1.18), ncol=2, frameon=False, labelcolor=c['ink'], fontsize=10)
+    save(fig, 'board_load', mode)
+
+
 if __name__ == '__main__':
     for mode, colours in THEMES.items():
         drive_map(colours, mode)
         scenario_latency(colours, mode)
         frame_time(colours, mode)
         sim_distance(colours, mode)
+        board_load(colours, mode)
