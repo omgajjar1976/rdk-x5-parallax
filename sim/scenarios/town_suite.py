@@ -29,7 +29,9 @@ import json
 import math
 import os
 import pathlib
+import re
 import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -39,6 +41,7 @@ SIM = HERE.parent
 sys.path.insert(0, str(SIM))
 sys.path.insert(0, str(SIM / 'controllers' / 'hil_signals'))
 import make_town as T  # noqa: E402
+import signal_plan  # noqa: E402
 from signal_plan import state  # noqa: E402
 
 OBSTACLE_AHEAD_M = 14.0
@@ -73,6 +76,7 @@ ENV = dict(
     STEER='true',
     STOP_LINE='true',
     SCENARIO='empty',
+    HIL_END_ARRIVED_S='4',  # the drive is over this long after the last arrival (each scenario's end_s is the fallback)
     DISPLAY=os.environ.get('DISPLAY', ':0'),
     STANDIN_PYTHON=os.path.expanduser('~/rdk_x5/venv/bin/python'),
     DASH='1',
@@ -808,7 +812,28 @@ SCENARIOS = {
 }
 
 
+NET = SIM / 'worlds' / 'rdk_town_net' / 'sumo.net.xml'
+
+
+def short_net(text):
+    """SUMO's signal programs with the short plan's times (signal_plan.py); the lamps and the car's timetable take them from there."""
+    times = {str(a): str(b) for a, b in zip(signal_plan.NORMAL, signal_plan.SHORT)}
+    return re.sub(r'(<phase duration=")(\d+)(")', lambda m: m[1] + times[m[2]] + m[3], text)
+
+
 def main(names):
+    if os.environ.get('HIL_SIGNALS') != 'short':
+        return run(names)
+    normal = NET.read_text()
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))  # a stopped suite must still put the normal road file back
+    NET.write_text(short_net(normal))
+    try:
+        return run(names)
+    finally:
+        NET.write_text(normal)
+
+
+def run(names):
     out = SIM / 'data' / 'suite' / time.strftime('%m%d_%H%M%S')
     out.mkdir(parents=True)
     lines, failed = [], 0

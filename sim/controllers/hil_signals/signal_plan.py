@@ -1,9 +1,14 @@
 """One timetable for the city's signalled junctions, used by the lamps (hil_signals.py), the SUMO net (signals.py) and
 scoring.
 
-At each junction group B is the north-south road and group A the east-west road. Times in seconds."""
+At each junction group B is the north-south road and group A the east-west road. Times in seconds.
+HIL_SIGNALS=short in the environment shortens the cycle from 56 s to 42 s so that test drives stand less at red (town_suite.py)."""
 
-GREEN_S, LEFT_S, AMBER_S, CLEAR_S = 12, 6, 3, 2  # CLEAR: all red, so the junction empties
+import os
+
+NORMAL = (12, 6, 3, 2)  # straight green, left arrow, amber, all red (so the junction empties)
+SHORT = (8, 5, 3, 1)
+GREEN_S, LEFT_S, AMBER_S, CLEAR_S = SHORT if os.environ.get('HIL_SIGNALS') == 'short' else NORMAL
 # SUMO junction id -> the incoming edges of each group
 JUNCTIONS = {
     '16': {'A': ('10', '11'), 'B': ('-4', '5')},

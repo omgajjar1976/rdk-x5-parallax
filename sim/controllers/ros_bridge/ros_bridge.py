@@ -173,6 +173,20 @@ def on_cmd(msg):
     cmd['t'] = d.getTime()
 
 
+# HIL_END_ARRIVED_S: quit this long after the planner says the car has arrived at its last destination (the queued rides first), so that a
+# test does not sit at the finish. Rides asked for on the dashboard are not counted: such a drive ends by HIL_END_STOPPED_S.
+END_ARRIVED_S = float(os.environ.get('HIL_END_ARRIVED_S', '0')) if not os.environ.get('DASH_RIDES') else 0.0
+RIDES = 1 + len([r for r in os.environ.get('DEST_QUEUE', '').split(';') if r])
+arrival = {'reason': None, 'rides': 0, 'there': False, 'since': None}
+
+
+def on_state(msg):
+    arrival['reason'] = json.loads(msg.data).get('reason')
+
+
+if END_ARRIVED_S:
+    node.create_subscription(String, '/hil/planner/state', on_state, 1)
+
 # depth 1: only the NEWEST command matters. One is read per IO period, so with a queue of 10 a faster sender made the car
 # act on old commands (return path 140 -> 240 ms sim once the board sent each decision at once)
 node.create_subscription(AckermannDriveStamped, '/hil/cmd_drive', on_cmd, 1)
@@ -335,6 +349,22 @@ while True:
         node.get_logger().info('test end: ego passed x %.0f at sim %.1f s' % (END_X, t))
         quit_sim()
         break
+    if END_ARRIVED_S:
+        # a ride counts once, when the car is standing there; it re-arms only when the car drives off, so a flickering reason adds nothing
+        speed_now = math.hypot(*ego.getVelocity()[:2])
+        if speed_now > 1.0:
+            arrival['there'] = False
+        elif speed_now < 0.3 and arrival['reason'] == 'arrived' and not arrival['there']:
+            arrival['rides'] += 1
+            arrival['there'] = True
+        if arrival['there'] and arrival['rides'] >= RIDES:
+            arrival['since'] = t if arrival['since'] is None else arrival['since']
+            if t - arrival['since'] >= END_ARRIVED_S:
+                node.get_logger().info('test end: arrived, sim %.1f s' % t)
+                quit_sim()
+                break
+        else:
+            arrival['since'] = None
     if END_STOPPED_S:
         speed_now = math.hypot(*ego.getVelocity()[:2])
         drove = drove or speed_now > 1.0
