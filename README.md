@@ -15,7 +15,9 @@
 
 **Give it a destination: it plans the route, reads the signals, turns, replans around a blocked road and stops for people.**
 
-<img src="docs/media/gifs/town_board_drive.gif" width="100%" alt="Drone view of the car waiting at a red light and driving on at green, with its lane, detections, distances and signal state drawn from the board's log">
+<img src="docs/media/gifs/town_highlights.gif" width="100%" alt="The car turning left on the arrow, stopping for a person, turning right and following a slower car">
+
+<sub>Four of the abilities, from drives the board made: replayed in the simulator, drawn with what the RDK X5 logged, shown at 2x. <a href="docs/media/videos/town_highlights.mp4">Full 80 s highlight video</a></sub>
 
 | **16 / 16** | **89 ms** | **14 / s** | **0.59 ms** |
 |:---:|:---:|:---:|:---:|
