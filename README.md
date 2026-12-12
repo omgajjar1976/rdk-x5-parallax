@@ -204,7 +204,7 @@ Things from this project you can reuse on your own RDK X5:
 | `src/` | The Python reference of the same nodes ([architecture](docs/architecture.md)) |
 | `sim/` | Town generator, worlds, controllers, scenarios and scoring |
 | `tests/`, `benchmarks/` | Tests (Python and C++ agree), measurement records |
-| `docs/` | [Setup](docs/setup.md) · [Architecture](docs/architecture.md) · [Routes and signals](docs/town_routes_and_signals.md) · [Benchmarks](docs/benchmarks.md) |
+| `docs/` | [Setup](docs/setup.md) · [Architecture](docs/architecture.md) · [Interfaces](docs/interfaces.md) · [Scope and safety](docs/safety.md) · [Routes and signals](docs/town_routes_and_signals.md) · [Benchmarks](docs/benchmarks.md) |
 
 ## License and credits
 

@@ -1,0 +1,8 @@
+# The laptop stand-in's Python environment (Python 3.12), at the versions the results were made with:
+#   python3 -m venv --system-site-packages ~/parallax-venv && ~/parallax-venv/bin/pip install -r sim/standin/requirements.txt
+ultralytics==8.4.220
+torch==2.15.0
+torchvision==0.29.2
+numpy==2.2.6
+opencv-python==4.12.0.88
+pyyaml==6.0.1

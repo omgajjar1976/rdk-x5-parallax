@@ -71,7 +71,7 @@ recorded result timing is emulated. It is for development: its numbers are not b
 ```bash
 # 1. Python with ROS access and the detector
 python3 -m venv --system-site-packages ~/parallax-venv
-~/parallax-venv/bin/pip install ultralytics
+~/parallax-venv/bin/pip install -r sim/standin/requirements.txt   # pinned versions
 export STANDIN_PYTHON=~/parallax-venv/bin/python
 
 # 2. optional but recommended: the C++ stereo step (needs g++)
