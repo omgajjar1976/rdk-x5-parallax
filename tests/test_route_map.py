@@ -27,6 +27,13 @@ assert abs(turns[0]['at_m'] - (31.5 - 5.0)) < 0.5, turns
 r = sf.route('419633751_0', 5.0, '255168047_1', 40.0)
 assert [m['dir'] for m in r.manoeuvres(5.0)] == ['change', 's'], [m['dir'] for m in r.manoeuvres(5.0)]
 
+# a car that changes lanes itself takes that change only with road enough before the stop line, and never turns round
+r = sf.route('419633751_0', 5.0, '255168047_1', 40.0, no_uturn=True)
+assert r is None or not any(m['dir'] == 'change' for m in r.manoeuvres(5.0)[:1]), r.manoeuvres(5.0)
+start = city.lanes['-4_0']
+near = city.route('-4_0', max(start.length - start.stop_back_m - 20.0, 0.0), '-4', start.length - 1.0, no_uturn=True)
+assert near is None or not any(m['dir'] == 'change' for m in near.manoeuvres()[:1])
+
 # a right turn onto the cross street takes the right lane
 r = sf.route('419633751_0', 5.0, '397145255', 10.0)
 assert r is not None and [m['dir'] for m in r.manoeuvres(5.0)] == ['r'], r and r.manoeuvres(5.0)

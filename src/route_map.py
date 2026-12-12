@@ -207,8 +207,9 @@ class RouteMap:
         start_room = (
             start.length - start.stop_back_m - start_offset
         )  # a lane change here needs room before the stop line
+        too_short = no_uturn and start_room < CHANGE_ROOM_M  # (the rule of a car that drives its lane changes itself)
         for to_id, link, extra in self._moves(
-            start, remainder, timing, t0, speeds, keep_lane or start_room < CHANGE_ROOM_M, no_uturn
+            start, remainder, timing, t0, speeds, keep_lane or too_short, no_uturn
         ):
             push((to_id, link is not None), remainder + extra, START, link)
         done = set()
@@ -235,7 +236,7 @@ class RouteMap:
         ):  # ahead on the road we are on, no junction in between
             for lane in self.road_lanes[goal_road]:
                 changes = abs(lane.index - start.index)
-                if changes and (keep_lane or start.length < LANE_CHANGE_MIN_M or start_room < CHANGE_ROOM_M):
+                if changes and (keep_lane or start.length < LANE_CHANGE_MIN_M or too_short):
                     continue
                 reach = (goal_offset - start_offset) / self._speed(start, speeds) + changes * LANE_CHANGE_COST_S
                 if best is None or reach < best[0]:

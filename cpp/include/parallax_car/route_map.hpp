@@ -62,7 +62,7 @@ struct RouteConditions {
   std::optional<double> t0;
   const std::map<std::string, double>* speeds = nullptr;
   bool keep_lane = false;  // a route the car can drive as it is: no lane change and no u-turn
-  bool no_uturn = false;   // lane changes allowed, u-turns not (a car that can change lanes but not turn round)
+  bool no_uturn = false;   // a car that changes lanes itself but cannot turn round: no u-turn, a change on its road only with room
 };
 
 class RouteMap {

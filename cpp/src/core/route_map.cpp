@@ -193,7 +193,8 @@ std::optional<Route> RouteMap::route(const std::string& start_lane, double start
   // on the road the car stands on, a lane change needs room before the stop line
   const double start_room = start.length - start.stop_back_m - start_offset;
   RouteConditions start_now = now;
-  if (start_room < kChangeRoomM) start_now.keep_lane = true;
+  const bool too_short = now.no_uturn && start_room < kChangeRoomM;  // (the rule of a car that drives its lane changes itself)
+  if (too_short) start_now.keep_lane = true;
   for (const Move& m : moves(start, remainder, start_now))
     push({m.to, m.link != nullptr}, remainder + m.cost, kStart, m.link);
   std::set<State> done;
@@ -223,7 +224,7 @@ std::optional<Route> RouteMap::route(const std::string& start_lane, double start
   if (start.road == goal_road && goal_offset >= start_offset) {  // ahead on the road we are on, no junction in between
     for (const MapLane* lane : road_lanes_.at(goal_road)) {
       const int changes = std::abs(lane->index - start.index);
-      if (changes && (now.keep_lane || start.length < kLaneChangeMinM || start_room < kChangeRoomM)) continue;
+      if (changes && (now.keep_lane || start.length < kLaneChangeMinM || too_short)) continue;
       const double reach = (goal_offset - start_offset) / speed_on(start, now) + changes * kLaneChangeCostS;
       if (!best || reach < best->reach) best = Best{reach, {lane->id, false}, true};
     }
