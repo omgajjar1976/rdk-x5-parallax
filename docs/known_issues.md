@@ -6,7 +6,7 @@
 
 | Limit | What the car does | What to do |
 |---|---|---|
-| A signal lamp far ahead is only a few pixels | It waits until it has read a green. A left arrow missed in one phase means waiting for the next | Nothing: it fails to the safe side |
+| A signal lamp far ahead is only a few pixels | It waits at the line until it has read a green | Nothing: it fails to the safe side |
 | No side LiDAR, or it is not heard | It does not change lanes; the route keeps the lane it is in | Check `ros2 topic hz /hil/lidar_side/points` |
 | The next lane stays occupied | It slows to 2 m/s and waits; near the stop line it gives up the change and plans a new route | Nothing |
 | No u-turns | A destination behind the car is reached by going round the block | Nothing |
