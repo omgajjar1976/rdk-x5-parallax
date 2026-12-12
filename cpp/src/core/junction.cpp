@@ -17,6 +17,7 @@ constexpr int kSightingsWithoutLight = 4;
 // held 1.5 m wrong); farther from it than this is other paint
 constexpr int kReseatSightings = 4;
 constexpr double kReseatWithinM = 3.0;
+constexpr double kMapLineWithinM = 2.5;  // the map's line is at most 1.3 m out (measured): paint farther from it is not the stop line
 constexpr double kExpectUncertainM =
     1.5;  // a line only predicted from the map can be this far off (1.3 m measured): the car stops this much short
 constexpr double kExpectFromM =
@@ -66,6 +67,7 @@ constexpr double kFreshS = 3.0;  // a green counts only this soon after a red
 void Approach::see(const std::optional<double>& distance, double odometer_then, double t, bool signal_seen) {
   if (!distance) return;
   double at = odometer_then + *distance;
+  if (expected_ && std::abs(at - *expected_) > kMapLineWithinM) return;
   if (line_) {
     if (std::abs(at - *line_) < kAgreeM) {
       *line_ += 0.3 * (at - *line_);  // refine

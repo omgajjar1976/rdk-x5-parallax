@@ -106,6 +106,16 @@ int main(int argc, char** argv) {
     CHECK(!car_.has_map_path());
   }
 
+  // (stop line, used by every approach) paint far from the map's line is not the line; a sighting near it still places it
+  {
+    Approach a;
+    a.expect(15.0);
+    for (int k = 0; k < 6; ++k) a.see(19.0, 0.0, k * 0.1, true);
+    CHECK(!a.line());
+    for (int k = 0; k < 6; ++k) a.see(16.2, 0.0, 1.0 + k * 0.1, true);
+    CHECK(a.line() && std::abs(*a.line() - 16.2) < 0.01);
+  }
+
   // ---- the route: a change on the road the car is on only with room, and the guide says so
   const RouteMap map = RouteMap::load(argv[1]);
   const std::string start = "END_J01_W_J01_0", other = "END_J01_W_J01_1";
