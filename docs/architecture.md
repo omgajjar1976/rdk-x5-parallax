@@ -35,7 +35,7 @@ flowchart LR
 | `safety` | The only node that commands the car: latched emergency stop, command watchdog, limits | The simulator's own watchdog brakes after 0.5 s of silence |
 
 Each node only moves ROS messages; the decisions are in `cpp/src/core/`, which needs no ROS and is tested on its own.
-`src/` holds the Python reference of the same logic, and tests compare the two.
+`src/` holds the Python reference of the same logic, and tests compare the two. Driving a lane change is in the C++ only.
 
 ## Inside the planner
 

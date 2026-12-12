@@ -1,6 +1,7 @@
 // Changing lanes on a road, to be in the lane a turn needs (the route says where). The car follows a held path like the one through a
 // junction (junction.hpp), an S from its lane's line to the next lane's, made from the lane the camera measures. A side LiDAR says whether
-// the next lane is free beside and behind the car: without one the car never changes lanes. No ROS. The same as src/lane_change.py.
+// the next lane is free beside and behind the car: without one the car never changes lanes. No ROS. In C++ only: the Python reference plans the
+// route with its lane changes but does not drive them.
 #pragma once
 
 #include <vector>
