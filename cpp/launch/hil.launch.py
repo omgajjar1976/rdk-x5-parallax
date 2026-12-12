@@ -66,7 +66,7 @@ def generate_launch_description():
         ('map_file', 'none'),  # the world's map (config/maps/<world>_map.json)
         ('route_from', 'none'),  # 'lane,offset': where the route starts
         ('route_to', 'none'),  # 'road,offset': its destination
-        ('lane_change', 'false'),  # change lanes on a road for a turn (needs the side LiDAR of the simulated car)
+        ('lane_change', 'true'),  # change lanes on a road for a turn; without a side LiDAR the car never does
         ('signal_heads', 'none'),  # the map's heads of the approach: 'ahead,left,height;...'
         ('net_check_m', '0.0'),
     ]

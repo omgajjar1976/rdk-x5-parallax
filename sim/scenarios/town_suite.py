@@ -227,7 +227,7 @@ def switched_on(plan, env):
     return checks
 
 
-CHANGING = False  # the scenario under way lets the car change lanes (LANE_CHANGE=true)
+CHANGING = False  # in the drive being scored the car changed lanes on purpose: any other drive must not stray from its lane
 
 
 def common(gt, text):
@@ -821,7 +821,7 @@ def main(names):
             continue
         gt, plan = load(folder)
         global CHANGING
-        CHANGING = spec['env'].get('LANE_CHANGE', os.environ.get('LANE_CHANGE')) == 'true'
+        CHANGING = any(r.get('lane_change') == 'moving' for r in plan)  # the car itself set out to change lanes
         checks = common(gt, text) + switched_on(plan, spec['env']) + spec['check'](gt, plan, text)
         failed += sum(not ok for _, ok, _ in checks)
         if all(ok for _, ok, _ in checks) and not os.environ.get(
