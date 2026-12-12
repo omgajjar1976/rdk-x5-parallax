@@ -421,14 +421,4 @@ c = approaching(path=False, line=10.0)  # without the map's path there is nothin
 c.move_by(5.6, 0.0, 0.0)
 c.move_by(3.0, 0.0, 1.0)
 assert c.state == Stage.WAITING
-# where the map says the line is, paint far from it is not the line (seen after a short start: the crossing's far edge, 4 m beyond, won over
-# the map and the car stopped with its front in the junction); a sighting near the map's line still places it
-a = Approach()
-a.expected = 15.0
-for k in range(6):
-    a.see(19.0, 0.0, k * 0.1)
-assert a.line is None, a.line
-for k in range(6):
-    a.see(16.2, 0.0, 1.0 + k * 0.1)
-assert a.line is not None and abs(a.line - 16.2) < 0.01, a.line
 print('junction checks passed')

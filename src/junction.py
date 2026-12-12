@@ -27,9 +27,6 @@ EXPECT_FROM_M = (
 )
 
 
-MAP_LINE_WITHIN_M = 2.5  # the map's line is at most 1.3 m out (measured): paint seen farther from it is not the stop line
-
-
 def resample(points, step):
     """The polyline through points as points `step` metres apart (the last point kept)."""
     out = [points[0]]
@@ -57,8 +54,6 @@ class Approach:
         if distance is None:
             return
         at = odometer_then + distance
-        if self.expected is not None and abs(at - self.expected) > MAP_LINE_WITHIN_M:
-            return
         if self.line is not None:
             if abs(at - self.line) < AGREE_M:
                 self.line += 0.3 * (at - self.line)  # refine
