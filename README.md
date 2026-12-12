@@ -17,9 +17,9 @@
 
 <img src="docs/media/gifs/town_board_drive.gif" width="100%" alt="Drone view of the car waiting at a red light and driving on at green, with its lane, detections, distances and signal state drawn from the board's log">
 
-| **16 / 16** | **89 ms** | **18 / s** | **0.59 ms** |
+| **16 / 16** | **89 ms** | **14 / s** | **0.59 ms** |
 |:---:|:---:|:---:|:---:|
-| town scenarios passed<br>with the board in the loop | camera image to<br>driving command (median) | YOLO11m + lane network<br>together on the BPU | our lane network<br>per frame on the BPU |
+| town scenarios passed<br>with the board in the loop | camera image to<br>driving command (median) | YOLO11m + lane network<br>together on the BPU (10 with a signal in view) | our lane network<br>per frame on the BPU |
 
 </div>
 
