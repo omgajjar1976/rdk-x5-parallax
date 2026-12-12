@@ -680,11 +680,11 @@ SCENARIOS = {
         check=check_lane_change,
         rou=PASSER,
         env=dict(
-            ROUTE_FROM='END_J01_W_J01_0,2.0',
+            ROUTE_FROM='END_J01_W_J01_0,0.0',
             ROUTE_TO='J01_J02,20.0',
             LANE_CHANGE='true',
             HIL_END_AFTER_M=110,
-            HIL_EGO_AT='%.2f,%.2f,%.4f' % lane_pose('END_J01_W_J01_0', 2.0),
+            HIL_EGO_AT='%.2f,%.2f,%.4f' % lane_pose('END_J01_W_J01_0', 0.0),
         ),
     ),
     'emergency': dict(
