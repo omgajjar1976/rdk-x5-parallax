@@ -87,6 +87,25 @@ int main(int argc, char** argv) {
     CHECK(std::abs(th) < 0.1);
   }
 
+  // ---- a late change: the car stops at the line before the camera has agreed (no paint there). The change is done all the same, and the
+  // path through the junction placed while still in the old lane is dropped, to be placed again from the new one
+  {
+    Crossing car_;
+    const Path path = change_path({0.0, 0.0, 0.0, w / 2}, 1, w);
+    CHECK(car_.start_change(path, w / 2));
+    car_.see_map_path({{30.0, 0.0}, {40.0, 8.0}}, w / 2);
+    CHECK(car_.has_map_path());
+    for (double driven = 0; driven < kChangeLenM - 2.0; driven += 0.2) car_.move_by(0.2, 0.0, 2.0);
+    car_.move_by(0.0, 0.0, 0.0);
+    CHECK(car_.changing());  // standing half way across: not done
+    for (double driven = 0; driven < 3.0; driven += 0.2) car_.move_by(0.2, 0.0, 2.0);
+    CHECK(car_.changing());  // across, still rolling, no line near: the camera's word is waited for
+    car_.move_by(0.0, 0.0, 0.0);
+    CHECK(!car_.changing());
+    CHECK(car_.take_change_done());
+    CHECK(!car_.has_map_path());
+  }
+
   // ---- the route: a change on the road the car is on only with room, and the guide says so
   const RouteMap map = RouteMap::load(argv[1]);
   const std::string start = "END_J01_W_J01_0", other = "END_J01_W_J01_1";

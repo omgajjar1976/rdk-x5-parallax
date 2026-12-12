@@ -30,6 +30,7 @@ constexpr double kPathAheadM =
     18.0;  // how much of a held path is fitted as the lane to steer by (the steering looks 7-12 m ahead)
 constexpr size_t kArmNeeded = 8;  // straight-line readings before the car may leave the line
 constexpr double kHandoverFromM = 30.0, kCrossMaxM = 60.0, kRearmM = 25.0;
+constexpr double kChangeDoneByLineM = 8.0;  // a lane change whose S is driven is over this near the stop line
 constexpr int kHandoverCount = 5;
 constexpr double kHandoverAfterTurnM =
     8.0;  // after a turn the camera's lane may take over this far past the end of the turn's bend
@@ -179,6 +180,12 @@ void Crossing::move_by(double ds, double dth, double speed) {
   y_ += ds * std::sin(th_);
   odo_ += ds;
   speed_ = speed;
+  // A change begun late reaches the line before the camera has agreed (no paint there): once the S is driven, standing or near the line
+  // ends it, so that the route and the path through the junction are those of the new lane
+  if (changing_ && change_driven() >= kChangeLenM) {
+    const auto left = approach_.remaining(odo_);
+    if (speed < 0.1 || (left && *left < kChangeDoneByLineM)) finish_change();
+  }
   commit();
   if (stage_ == Stage::kApproach && speed < 0.1) {
     const auto left = approach_.remaining(odo_);
@@ -351,6 +358,7 @@ bool Crossing::start_change(const std::vector<std::array<double, 2>>& path, doub
 
 void Crossing::finish_change() {
   path_.clear();
+  map_path_.reset();  // placed while the car was still in the old lane
   changing_ = false;
   changed_ = true;
 }
@@ -375,7 +383,10 @@ void Crossing::see_change_lane(const std::optional<LaneFit>& fit) {
 }
 
 void Crossing::start_crossing() {
-  if (changing_) finish_change();  // (a lane change never reaches the junction; if it did, the path of the junction takes over)
+  if (changing_) {  // (a change ends before the line, above; if one still ran, the path of the junction takes over)
+    changing_ = false;
+    changed_ = true;
+  }
   if (map_path_) {  // the map's path through the junction, in the dead-reckoning frame
     path_half_ = map_path_->second;
     path_ = map_path_->first;
