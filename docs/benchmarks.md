@@ -5,6 +5,17 @@ Every number here was measured on an RDK X5 4 GB (RDK OS 3.5.0, TROS Humble, 8x 
 scripts are in [`benchmarks/`](../benchmarks). Driving numbers come from the board controlling the simulated car
 (hardware-in-the-loop): the cameras, car and road are simulated.
 
+## The town suite on the board
+
+16 scenarios in one run on 10 December 2026: 2.9 km driven, 28,249 commands, no collisions.
+[Record](../benchmarks/data/board_suite_1210.json) · charts: `python3 tools/make_showcase_figures.py`
+
+![Every path the board drove on the town map](figures/drive_map_light.png)
+
+![Delay from image to command by scenario](figures/scenario_latency_light.png)
+
+![Where one camera frame goes](figures/frame_time_light.png)
+
 ## Optimisation journey
 
 | Step | What changed | Before → after | Where measured |

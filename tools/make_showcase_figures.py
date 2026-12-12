@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""Charts of one board-in-the-loop suite run, light and dark, from benchmarks/data/board_suite_1210.json.
+python3 tools/make_showcase_figures.py  ->  docs/figures/{drive_map,scenario_latency,frame_time}_{light,dark}.png"""
+
+import json
+import statistics
+
+import matplotlib.pyplot as plt
+from make_readme_charts import ROOT, THEMES, figure, save
+
+RUN = json.loads((ROOT / 'benchmarks' / 'data' / 'board_suite_1210.json').read_text())
+TOWN = json.loads((ROOT / 'config' / 'maps' / 'town_map.json').read_text())
+NAMES = dict(
+    lane_hold='Lane keeping', signal='Signalled junction', right_turn='Right turn', left_turn='Left turn on arrow',
+    emergency='Emergency stop', lane_loss='Camera blackout', obstacle='Sudden obstacle', follow='Slow lead car',
+    route_lefts='Route: three lefts', route_mixed='Route: mixed turns', route_rights='Route: right turns',
+    route='Route: four junctions', jam='Blocked road, replan', new_destination='New destination',
+    zebra='Person at a crossing', taxi='Four taxi rides',
+)  # fmt: skip
+MOVING = 0.1
+
+
+def p95(a):
+    return sorted(a)[int(len(a) * 0.95)]
+
+
+def drive_map(c, mode):
+    metres = sum(d['metres'] for d in RUN)
+    fig, ax = figure(c, 9, 7.6, f'{metres / 1000:.1f} km driven by the RDK X5 in 16 scenarios', 'Every path of the 10 December run on the town map (blue). Collisions: 0')
+    fig.subplots_adjust(left=0.02, right=0.98, top=0.89, bottom=0.02)
+    for lane in TOWN['lanes']:
+        xs, ys = zip(*lane['shape'])
+        ax.plot(xs, ys, color=c['grid'], lw=2.2, zorder=1)
+    for d in RUN:
+        xs, ys = zip(*d['path'])
+        ax.plot(xs, ys, color=c['blue'], lw=1.6, alpha=0.9, zorder=2)
+    ax.set_aspect('equal')
+    ax.set_xticks([])
+    ax.set_yticks([])
+    ax.spines['bottom'].set_visible(False)
+    save(fig, 'drive_map', mode)
+
+
+def scenario_latency(c, mode):
+    fig, ax = figure(c, 9, 6.4, 'Image to driving command, by scenario', 'Milliseconds of real time while the car moves. Car code on the RDK X5')
+    fig.subplots_adjust(left=0.22, right=0.95, top=0.85, bottom=0.07)
+    for i, d in enumerate(RUN):
+        a = [ms for ms, v in d['latency'] if v > MOVING]
+        med, high = statistics.median(a), p95(a)
+        ax.plot([med, high], [i, i], color=c['grid'], lw=3, zorder=1)
+        ax.scatter(med, i, s=60, color=c['blue'], zorder=2, label='median' if i == 0 else None)
+        ax.scatter(high, i, s=60, color=c['orange'], zorder=2, label='95th percentile' if i == 0 else None)
+        ax.text(med - 3, i, f'{med:.0f}', ha='right', va='center', color=c['ink'], fontsize=9)
+        ax.text(high + 3, i, f'{high:.0f}', ha='left', va='center', color=c['ink'], fontsize=9)
+    ax.set_yticks(range(len(RUN)), [NAMES[d['name']] for d in RUN])
+    ax.tick_params(axis='y', labelcolor=c['ink'])
+    ax.invert_yaxis()
+    ax.set_xlim(0, 180)
+    ax.grid(axis='x', color=c['grid'], lw=0.8)
+    ax.set_axisbelow(True)
+    ax.legend(loc='upper center', bbox_to_anchor=(0.4, 1.07), ncol=2, frameon=False, labelcolor=c['ink'], fontsize=10)
+    save(fig, 'scenario_latency', mode)
+
+
+def frame_time(c, mode):
+    perf = [r for d in RUN for r in d['perf']]
+    groups = [('One detection pass', [r for r in perf if r[1] < 50]), ('Two passes (signal in view)', [r for r in perf if r[1] > 70])]
+    fig, ax = figure(c, 9, 3.4, 'Where one camera frame goes', 'Median milliseconds inside the perception node on the RDK X5')
+    fig.subplots_adjust(left=0.27, right=0.97, top=0.66, bottom=0.04)
+    parts = [('YOLO11m (BPU)', c['blue']), ('stereo distance (CPU)', c['orange']), ('lane, lamps and the rest', c['mute'])]
+    for i, (_, rows) in enumerate(groups):
+        yolo, stereo, total = (statistics.median(r[k] for r in rows) for k in (1, 2, 3))
+        left = 0.0
+        for (label, colour), value in zip(parts, (yolo, stereo, max(total - yolo - stereo, 0))):
+            ax.barh(i, value, left=left, height=0.55, color=colour, edgecolor=c['bg'], linewidth=2, label=label if i == 0 else None)
+            if value > 7:
+                ax.text(left + value / 2, i, f'{value:.0f}', ha='center', va='center', color='#ffffff' if colour != c['mute'] else c['ink'], fontsize=10, fontweight='bold')
+            left += value
+        ax.text(left + 1.5, i, f'{total:.0f} ms', va='center', color=c['ink'], fontsize=10, fontweight='bold')
+    ax.set_yticks(range(len(groups)), [g[0] for g in groups])
+    ax.tick_params(axis='y', labelcolor=c['ink'])
+    ax.invert_yaxis()
+    ax.set_xlim(0, 120)
+    ax.set_xticks([])
+    ax.spines['bottom'].set_visible(False)
+    ax.legend(loc='upper center', bbox_to_anchor=(0.38, 1.3), ncol=3, frameon=False, labelcolor=c['ink'], fontsize=9.5)
+    save(fig, 'frame_time', mode)
+    for label, rows in groups:
+        print(label, len(rows), 'samples; results/s', statistics.median(r[0] for r in rows), [statistics.median(r[k] for r in rows) for k in (1, 2, 3, 4)])
+
+
+if __name__ == '__main__':
+    for mode, colours in THEMES.items():
+        drive_map(colours, mode)
+        scenario_latency(colours, mode)
+        frame_time(colours, mode)
