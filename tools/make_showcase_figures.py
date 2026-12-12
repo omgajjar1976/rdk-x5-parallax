@@ -5,7 +5,6 @@ python3 tools/make_showcase_figures.py  ->  docs/figures/{drive_map,scenario_lat
 import json
 import statistics
 
-import matplotlib.pyplot as plt
 from make_readme_charts import ROOT, THEMES, figure, save
 
 RUN = json.loads((ROOT / 'benchmarks' / 'data' / 'board_suite_1210.json').read_text())
@@ -18,6 +17,7 @@ NAMES = dict(
     zebra='Person at a crossing', taxi='Four taxi rides',
 )  # fmt: skip
 MOVING = 0.1
+DIST = json.loads((ROOT / 'benchmarks' / 'data' / 'sim_distance_1212.json').read_text())
 
 
 def p95(a):
@@ -89,8 +89,28 @@ def frame_time(c, mode):
         print(label, len(rows), 'samples; results/s', statistics.median(r[0] for r in rows), [statistics.median(r[k] for r in rows) for k in (1, 2, 3, 4)])
 
 
+def sim_distance(c, mode):
+    fig, ax = figure(c, 9, 3.9, 'Distance error against the simulator\'s true depth', f'{len(DIST["boxes"]):,} detections, percent of the true distance. Laptop run, same stereo matcher as on the board')
+    fig.subplots_adjust(left=0.12, right=0.97, top=0.70, bottom=0.10)
+    ranges = ((2, 5), (5, 10), (10, 20))
+    for k, (label, colour, share) in enumerate((('median', c['blue'], 0.5), ('90th percentile', c['orange'], 0.9))):
+        for i, (lo, hi) in enumerate(ranges):
+            e = sorted(abs(z - t) / t * 100 for _, z, t in DIST['boxes'] if lo <= t < hi)
+            value = e[int(len(e) * share)]
+            ax.bar(i - 0.18 + 0.36 * k, value, width=0.34, color=colour, edgecolor=c['bg'], linewidth=2, label=label if i == 0 else None)
+            ax.text(i - 0.18 + 0.36 * k, value + 0.5, f'{value:.1f} %', ha='center', color=c['ink'], fontsize=10, fontweight='bold')
+    ax.set_xticks(range(len(ranges)), [f'{lo} to {hi} m' for lo, hi in ranges])
+    ax.tick_params(axis='x', labelcolor=c['ink'])
+    ax.set_yticks([])
+    ax.spines['bottom'].set_visible(True)
+    ax.set_ylim(0, 26)
+    ax.legend(loc='upper center', bbox_to_anchor=(0.45, 1.2), ncol=2, frameon=False, labelcolor=c['ink'], fontsize=10)
+    save(fig, 'sim_distance', mode)
+
+
 if __name__ == '__main__':
     for mode, colours in THEMES.items():
         drive_map(colours, mode)
         scenario_latency(colours, mode)
         frame_time(colours, mode)
+        sim_distance(colours, mode)

@@ -16,6 +16,29 @@ scripts are in [`benchmarks/`](../benchmarks). Driving numbers come from the boa
 
 ![Where one camera frame goes](figures/frame_time_light.png)
 
+## Distance in the simulator
+
+![Distance error against true depth](figures/sim_distance_light.png)
+
+Every detection's stereo distance beside the simulator's true depth for the same pixels, over five drives. These were run on the
+laptop with the same matching code as on the board, and the laptop's detector.
+
+| True distance | Detections | Median error | 90th percentile |
+|---|---|---|---|
+| 2 to 5 m | 105 | 3.5 % | 17.1 % |
+| 5 to 10 m | 736 | 4.9 % | 19.5 % |
+| 10 to 20 m | 1,727 | 7.4 % | 21.6 % |
+
+The error grows with range because the disparity gets smaller: with these cameras one pixel of disparity is about 1.1 m of distance
+at 5 m and 4.4 m at 10 m, so the matcher works in fractions of a pixel.
+
+[Record](../benchmarks/data/sim_distance_1212.json) · [script](../benchmarks/sim_distance_extract.py)
+
+## Following a car
+
+Behind a slower car (4.5 m/s), the planner caps its speed at the gap divided by 2 s. Over one laptop drive of 677 samples, taken
+from 10 s after setting off, the time gap had a median of 2.8 s, and 80 % of samples lay between 2.3 and 3.7 s.
+
 ## Optimisation journey
 
 | Step | What changed | Before → after | Where measured |
