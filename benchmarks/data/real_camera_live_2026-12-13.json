@@ -1,0 +1,49 @@
+{
+ "what": "GS130W live on the RDK X5 (C++ perception node), rooftop, 13 Dec: textured bin moved along a tape measure; fixed aim window, the car's stereo matcher",
+ "frame": "1280x1088",
+ "perf_median": {
+  "yolo_ms": 58.3,
+  "stereo_ms": 63.3,
+  "total_ms": 121.9,
+  "age_ms": 242.1
+ },
+ "results_per_s": 5.5,
+ "note": "taken while recording the video, which also uses the CPU; the 0.6 m value is from a saved full frame, the live window had no texture there",
+ "rows": [
+  {
+   "tape_m": 0.6,
+   "measured_m": 0.621,
+   "from": "saved frame"
+  },
+  {
+   "tape_m": 1.2,
+   "seconds": [
+    12,
+    27
+   ],
+   "measured_m": 1.231,
+   "spread_m": 0.002,
+   "pictures": 65
+  },
+  {
+   "tape_m": 1.8,
+   "seconds": [
+    32,
+    46
+   ],
+   "measured_m": 1.894,
+   "spread_m": 0.006,
+   "pictures": 62
+  },
+  {
+   "tape_m": 2.4,
+   "seconds": [
+    56,
+    90
+   ],
+   "measured_m": 2.582,
+   "spread_m": 0.025,
+   "pictures": 148
+  }
+ ]
+}
