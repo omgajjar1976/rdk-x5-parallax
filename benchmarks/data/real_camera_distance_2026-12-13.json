@@ -1,0 +1,5 @@
+{"what": "GS130W on the RDK X5, rooftop, daylight: textured bin against a tape measure. Box drawn by hand (the detector has no class for it), distance by the car's stereo matcher (benchmarks/measure_box.py), 5 frames each",
+ "fx_px": 501.797, "baseline_mm": 80.02,
+ "rows": [{"tape_m": 0.6, "measured_m": 0.633, "frame_spread_m": 0.003}, {"tape_m": 0.6, "measured_m": 0.626, "frame_spread_m": 0.001},
+          {"tape_m": 1.2, "measured_m": 1.278, "frame_spread_m": 0.003}, {"tape_m": 1.8, "measured_m": 1.911, "frame_spread_m": 0.005},
+          {"tape_m": 2.4, "measured_m": 2.618, "frame_spread_m": 0.027}]}
