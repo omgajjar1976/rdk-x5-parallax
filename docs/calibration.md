@@ -18,7 +18,8 @@ Read from the camera's own EEPROM: the node rectifies with the factory values, s
 | Check | How | Result |
 |---|---|---|
 | Rows line up after rectification | textured patches compared between the two images | 83 % of 161 within ±1 px |
-| Distance | box at a tape-measured 60 cm | 60.9 cm |
+| Distance, indoors (26 November) | box at a tape-measured 60 cm | 60.9 cm |
+| Distance, rooftop (13 December) | textured bin at 0.6 / 1.2 / 1.8 / 2.4 m | 0.633 / 1.278 / 1.911 / 2.618 m ([details](benchmarks.md#real-camera-against-a-tape-measure)) |
 
 The driver turns its output by `mipi_rotation - 90`: launch with `mipi_rotation:=90.0`, as the launch file here does.
 

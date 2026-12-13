@@ -141,7 +141,7 @@ Same scripted drive (crossing pedestrian, then a parked car), Ethernet link, 30 
 | Gap kept to the pedestrian | 8.2 – 9.1 m | 8.0 – 8.6 m |
 
 In these short drives the image-to-command p95 is inside the project's 150 ms target and the rate is above 10 results
-per second. The longer scored run is still to be done.
+per second. The later run of all 21 scenarios is at the [top of this page](#the-town-suite-on-the-board).
 
 ## Where one detection step goes
 
@@ -236,8 +236,8 @@ height), fits the lane as a curve and steers with pure pursuit. No second model 
 judges "in our lane" along that curve. If the lane is missing for more than 1 s the car brakes.
 Steering is off by default (`STEER=true`, or `steer:=true` and `lane_cam_height:=1.70` in the launch file).
 
-These figures come from the **PC stand-in**, not the RDK X5; the board run is still to be done
-([raw](../benchmarks/results/steering_laptop.txt)). Bend: about 40 m radius, cruise 20 km/h.
+These early figures come from the **PC stand-in** ([raw](../benchmarks/results/steering_laptop.txt)); the car has since steered every
+scenario on the RDK X5. Bend: about 40 m radius, cruise 20 km/h.
 
 | Test | Result |
 |---|---|

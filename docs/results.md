@@ -105,7 +105,7 @@ Full method, raw outputs and scripts: **[benchmarks](benchmarks.md)**.
 | Image-to-command delay, 95th percentile, simulator time | 190 ms | **120 ms** |
 | Same, real time | 233 ms | **135 ms** |
 
-Driving figures: 5 drives with Python and 3 with C++ of the same scripted scene; the longer scored run is still to come.
+Driving figures: 5 drives with Python and 3 with C++ of the same scripted scene; the later [run of all 21 scenarios](benchmarks.md#the-town-suite-on-the-board) is the current record.
 
 ### Board pipeline speed-up
 
