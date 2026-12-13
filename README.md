@@ -199,12 +199,13 @@ Things from this project you can reuse on your own RDK X5:
 | Live dashboard | [`docs/dashboard.md`](docs/dashboard.md) |
 
 **Sent back to D-Robotics:**
-[samples PR 21](https://github.com/D-Robotics/x5-hobot-sp-samples/pull/21) (dequantise `SCALE` outputs) ·
-[samples PR 22](https://github.com/D-Robotics/x5-hobot-sp-samples/pull/22) (NMS threshold) ·
-[accessories_doc PR 6](https://github.com/D-Robotics/accessories_doc/pull/6) (GS130W rotation) ·
-[mipi_cam issue 115](https://github.com/D-Robotics/hobot_mipi_cam/issues/115) ·
-[mipi_cam issue 117](https://github.com/D-Robotics/hobot_mipi_cam/issues/117) ·
-[stereonet issue 51](https://github.com/D-Robotics/hobot_stereonet/issues/51)
+
+- [samples PR 21](https://github.com/D-Robotics/x5-hobot-sp-samples/pull/21): samples left `SCALE` outputs as raw integers, giving wrong YOLOv8 boxes; dequantises them.
+- [samples PR 22](https://github.com/D-Robotics/x5-hobot-sp-samples/pull/22): five samples used the score threshold as the NMS threshold; `--nms-thres` now works.
+- [accessories_doc PR 6](https://github.com/D-Robotics/accessories_doc/pull/6): GS130W quick start now says when to set `mipi_rotation:=90.0`.
+- [mipi_cam issue 115](https://github.com/D-Robotics/hobot_mipi_cam/issues/115): default rotation shifts the left and right images vertically, so stereo matching fails.
+- [mipi_cam issue 117](https://github.com/D-Robotics/hobot_mipi_cam/issues/117): a second camera launch fails without saying the camera is already in use.
+- [stereonet issue 51](https://github.com/D-Robotics/hobot_stereonet/issues/51): shutdown runs a shell command built from an already destroyed string.
 
 ## Inside the repository
 
