@@ -7,7 +7,7 @@
 ![Simulator](https://img.shields.io/badge/simulator-Webots%20%2B%20SUMO-5b4b8a)
 ![License](https://img.shields.io/badge/license-Apache--2.0-blue)
 
-[**Demo video (5 min)**](https://github.com/omgajjar1976/rdk-x5-parallax/releases/download/v1.0/parallax_demo.mp4) · [**How it works**](#how-it-works) · [**What it can do**](#what-it-can-do) · [**Problems solved**](#problems-found-by-driving-and-solved) · [**Results**](#results) · [**Run it**](#run-it) · [**For D-Robotics users**](#for-rdk-users)
+[**Demo video (5 min)**](https://drive.google.com/file/d/1TkTrLrfvU1ofKAionJFP6eJAXuBxJNZt/view) · [**How it works**](#how-it-works) · [**What it can do**](#what-it-can-do) · [**Problems solved**](#problems-found-by-driving-and-solved) · [**Results**](#results) · [**Run it**](#run-it) · [**For D-Robotics users**](#for-rdk-users)
 
 # Parallax
 

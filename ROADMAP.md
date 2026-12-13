@@ -13,5 +13,5 @@
 | ✅ | **Stage 3:** C++ composable nodes, lane network, signals and left arrow, routing, lane change, taxi rides | 21 of 21 town scenarios with the board in the loop |
 | ✅ | Two concurrent BPU models | YOLO11m and LaneLines |
 | ✅ | Real-camera distance to 2.4 m and board load with the camera live | [benchmarks](docs/benchmarks.md) |
-| ✅ | Demo video and documentation | [video](https://github.com/omgajjar1976/rdk-x5-parallax/releases/download/v1.0/parallax_demo.mp4) |
+| ✅ | Demo video and documentation | [video](https://drive.google.com/file/d/1TkTrLrfvU1ofKAionJFP6eJAXuBxJNZt/view) |
 | ⬜ | **Next:** steering on tighter curves, StereoNet in the live loop, a physical chassis | |
