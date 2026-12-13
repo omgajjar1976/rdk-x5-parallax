@@ -46,6 +46,33 @@ Behind a slower car (4.5 m/s), the planner caps its speed at the gap divided by 
 Mean BPU load 42 % (95th percentile 66 %), CPU 19 % across 8 cores, memory 541 MB of 3062 MB, CPU temperature 64 °C. The car's process
 takes about one core and 72 MB. [Record](../benchmarks/data/board_load_1212.json) · [sampler](../tools/board_bench.py)
 
+## Real camera against a tape measure
+
+![The rig: RDK X5, GS130W and tape](media/stills/real_camera_rig.jpg)
+
+| Tape | Camera | Frames agree within |
+|---|---|---|
+| 0.6 m | 0.633 m, 0.626 m | 0.3 cm |
+| 1.2 m | 1.278 m | 0.3 cm |
+| 1.8 m | 1.911 m | 0.5 cm |
+| 2.4 m | 2.618 m | 2.7 cm |
+
+A textured bin on a rooftop in daylight; the box was drawn by hand, because the detector has no class for a bin, and the distance is
+from the car's own stereo matcher over 5 frames. A second, live pass along the same tape read 1.231, 1.894 and 2.582 m at 1.2, 1.8 and 2.4 m.
+[Record](../benchmarks/data/real_camera_distance_2026-12-13.json) · [live pass](../benchmarks/data/real_camera_live_2026-12-13.json)
+
+| GS130W live on the board, 1280x1088 per eye | |
+|---|---|
+| Results per second | 7.6 |
+| YOLO11m on the BPU / stereo distance, median | 58 ms / 52 ms |
+| BPU load, mean / max | 32 % / 52 % |
+| CPU, all 8 cores | 71 % (the camera driver takes about 1.9 cores) |
+| Memory, temperature | 979 MB of 3062, 68 °C |
+
+[Record](../benchmarks/data/real_camera_load_2026-12-13.json)
+
+![Live view from the board at 2.4 m](media/stills/real_camera_live.jpg)
+
 ## Optimisation journey
 
 | Step | What changed | Before → after | Where measured |

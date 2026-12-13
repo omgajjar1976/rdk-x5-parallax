@@ -7,7 +7,7 @@
 ![Simulator](https://img.shields.io/badge/simulator-Webots%20%2B%20SUMO-5b4b8a)
 ![License](https://img.shields.io/badge/license-Apache--2.0-blue)
 
-[**How it works**](#how-it-works) · [**What it can do**](#what-it-can-do) · [**Problems solved**](#problems-found-by-driving-and-solved) · [**Results**](#results) · [**Run it**](#run-it) · [**For D-Robotics users**](#for-rdk-users)
+[**Demo video (5 min)**](https://github.com/omgajjar1976/rdk-x5-parallax/releases/download/v1.0/parallax_demo.mp4) · [**How it works**](#how-it-works) · [**What it can do**](#what-it-can-do) · [**Problems solved**](#problems-found-by-driving-and-solved) · [**Results**](#results) · [**Run it**](#run-it) · [**For D-Robotics users**](#for-rdk-users)
 
 # Parallax
 
@@ -156,7 +156,15 @@ straddling lanes, stop gap, signal legality and distance to the destination.
 
 ### Real camera
 
- the same perception node runs on the GS130W stereo camera, and measured a box **60 cm away as 60.9 cm** against a tape measure.
+The car's perception runs on the GS130W stereo camera: **7.6 results/s** with YOLO11m on the BPU, checked against a tape measure.
+
+<img src="docs/media/stills/real_camera_rig.jpg" width="49%" alt="RDK X5, stereo camera and tape measure on a rooftop"> <img src="docs/media/stills/real_camera_live.jpg" width="49%" alt="Live view from the board measuring a bin at 2.4 m">
+
+| Tape | 0.6 m | 1.2 m | 1.8 m | 2.4 m |
+|---|---|---|---|---|
+| Camera | 0.633 m | 1.278 m | 1.911 m | 2.618 m |
+
+[Details](docs/benchmarks.md#real-camera-against-a-tape-measure)
 
 <img src="docs/media/gifs/dashboard_board_drive.gif" width="100%" alt="Live dashboard during a drive: detections with distance, lane view, timing and planner state">
 
@@ -203,7 +211,7 @@ Things from this project you can reuse on your own RDK X5:
 | `src/` | The Python reference of the same nodes ([architecture](docs/architecture.md)) |
 | `sim/` | Town generator, worlds, controllers, scenarios and scoring |
 | `tests/`, `benchmarks/` | Tests (Python and C++ agree), measurement records |
-| `docs/` | [Setup](docs/setup.md) · [Architecture](docs/architecture.md) · [Interfaces](docs/interfaces.md) · [Scope and safety](docs/safety.md) · [Calibration](docs/calibration.md) · [Limits and recovery](docs/known_issues.md) · [Routes and signals](docs/town_routes_and_signals.md) · [Benchmarks](docs/benchmarks.md) |
+| `docs/` | [Setup](docs/setup.md) · [Stage 2 measures](docs/stage2_results.md) · [Architecture](docs/architecture.md) · [Interfaces](docs/interfaces.md) · [Scope and safety](docs/safety.md) · [Calibration](docs/calibration.md) · [Limits and recovery](docs/known_issues.md) · [Routes and signals](docs/town_routes_and_signals.md) · [Benchmarks](docs/benchmarks.md) |
 
 ## License and credits
 

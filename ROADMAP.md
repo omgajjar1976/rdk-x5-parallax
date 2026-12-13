@@ -10,7 +10,8 @@
 | ✅ | Scenario tools: scripted drives, repeatable random traffic, scoring from true positions | In `sim/scenarios/` |
 | ✅ | Open code, simulator worlds and quick start | This repository |
 | ✅ | Community contributions | 3 pull requests and 2 issues in D-Robotics repositories |
-| ⬜ | Longer board runs and two concurrent workloads | |
-| ⬜ | Real-camera distance table at longer range | |
-| ⬜ | Demo video and final submission | |
-| ⬜ | **Next stage:** 2.0 s following gap, steering on curves, StereoNet in the live loop | |
+| ✅ | **Stage 3:** C++ composable nodes, lane network, signals and left arrow, routing, lane change, taxi rides | 21 of 21 town scenarios with the board in the loop |
+| ✅ | Two concurrent BPU models | YOLO11m and LaneLines |
+| ✅ | Real-camera distance to 2.4 m and board load with the camera live | [benchmarks](docs/benchmarks.md) |
+| ✅ | Demo video and documentation | [video](https://github.com/omgajjar1976/rdk-x5-parallax/releases/download/v1.0/parallax_demo.mp4) |
+| ⬜ | **Next:** steering on tighter curves, StereoNet in the live loop, a physical chassis | |

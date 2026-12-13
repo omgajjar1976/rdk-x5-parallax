@@ -141,6 +141,20 @@ LINK=eth sim/scenarios/drive_test.sh 150 city   # over the Ethernet cable
 
 Use `BOARD_HOST`, `BOARD_IP` and `BOARD_DIR` if your names differ.
 
+### Build, launch, stop and recover
+
+| Step | Command (on the PC unless it says board) |
+|---|---|
+| Clone | `git clone https://github.com/omgajjar1976/rdk-x5-parallax && cd rdk-x5-parallax` |
+| Build on the board | `CPP=1 ./deploy.sh rdk` |
+| Launch a drive | `cd sim && TARGET=board LINK=eth python3 scenarios/town_suite.py route_lefts` |
+| Launch the car's nodes alone (board) | `source ~/parallax/cpp_build/env.sh && ros2 launch ~/parallax/cpp/launch/hil.launch.py drive:=true steer:=true` |
+| Emergency stop | `ros2 topic pub --once /hil/estop std_msgs/msg/Bool "{data: true}"` |
+| Release the stop | `ros2 topic pub --once /hil/estop_reset std_msgs/msg/Empty` |
+| Stop the nodes (board) | `Ctrl+C`, or `pkill -INT -f hil.launch.py` |
+| Safe power off (board) | `sudo poweroff`, then unplug |
+| After an unclean power off | run `tools/board_recovery/status.sh` on the board; see [limits and recovery](known_issues.md) |
+
 ### Run the test scenarios
 
 Add `TARGET=laptop` for the stand-in; leave it out for the board.
