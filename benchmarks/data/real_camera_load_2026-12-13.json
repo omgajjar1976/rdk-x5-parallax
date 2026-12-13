@@ -1,0 +1,28 @@
+{
+ "what": "RDK X5 with the GS130W live, C++ perception node (YOLO11m on the BPU + stereo distance per box), 1280x1088 per eye, rooftop, 13 Dec, 60 s, no recording",
+ "perf_median": {
+  "results_per_s": 7.6,
+  "yolo_ms": 57.5,
+  "stereo_ms": 51.8,
+  "total_ms": 108.8,
+  "age_ms": 203.0
+ },
+ "perf_samples": 17,
+ "load": {
+  "cpu_all_pct": 70.7,
+  "bpu_pct": 32.4,
+  "mem_used_mb": 979,
+  "mem_total_mb": 3062,
+  "cpu_temp_c": 67.6,
+  "process_cpu_pct_of_one_core": {
+   "python3": 0.3,
+   "stereo_yolo_node": 152.9,
+   "mipi_cam": 185.0
+  },
+  "process_mem_mb": {
+   "python3": 34.0,
+   "stereo_yolo_node": 67.5,
+   "mipi_cam": 136.5
+  }
+ }
+}
