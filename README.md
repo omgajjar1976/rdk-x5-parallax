@@ -15,6 +15,9 @@
 
 **Give it a destination: it plans the route, reads the signals, turns, replans around a blocked road and stops for people.**
 
+Closed-loop, hardware-in-the-loop autonomous driving on one edge computer: INT8 perception on the BPU; stereo depth, sensor fusion,
+global routing, behaviour planning and control on the CPU.
+
 <img src="docs/media/gifs/town_highlights.gif" width="100%" alt="The car turning left on the arrow, stopping for a person, turning right and following a slower car">
 
 <sub>Four of the abilities, from drives the board made: replayed in the simulator, drawn with what the RDK X5 logged, shown at 2x. <a href="docs/media/videos/town_highlights.mp4">Full 80 s highlight video</a></sub>
